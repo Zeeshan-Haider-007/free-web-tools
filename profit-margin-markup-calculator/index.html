@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profit margin &amp; markup calculator</title>
+<meta name="description" content="Work out margin and markup from a price, or the price you need for a target margin or markup. Runs in your browser, nothing is sent anywhere.">
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#151815;background:#f5f3ee}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 40px}h1{font-size:1.75rem;margin:0 0 4px}.lead{margin:0 0 20px;color:#555}
+.grid{display:grid;gap:16px}@media(min-width:800px){.grid{grid-template-columns:1.1fr 1fr;align-items:start}}
+.grid>*{min-width:0}.panel{background:#fff;border:1px solid #e2dfd6;border-radius:14px;padding:18px}fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}legend{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6b4eff;margin-bottom:8px}
+.f{margin-bottom:12px}.f[hidden]{display:none}label{font-weight:600;font-size:.9rem;display:block;margin-bottom:4px}.w{display:flex;align-items:center;border:1px solid #cfcabd;border-radius:10px;background:#fff}.w:focus-within{outline:2px solid #6b4eff;outline-offset:1px}
+.a{padding:0 10px;color:#666}input[type=number],select{flex:1;min-width:0;width:100%;text-overflow:ellipsis;border:0;background:transparent;font:inherit;padding:10px;border-radius:10px}input[type=number]:focus,select:focus{outline:none}
+.row{display:grid;gap:12px}@media(min-width:520px){.row{grid-template-columns:1fr 1fr}.row3{grid-template-columns:1fr 1fr 1fr}}
+.hint{font-size:.8rem;color:#666;margin:4px 0 0}.c{display:flex;gap:10px;align-items:flex-start;border:1px solid #e2dfd6;border-radius:10px;padding:10px;margin-bottom:8px;font-weight:400}.c input{margin-top:4px;width:18px;height:18px}.c small{display:block;color:#666;font-size:.8rem}
+.rl{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#666;margin:0}.big{font-size:2.4rem;font-weight:800;margin:0 0 12px}.big.is-negative{color:#b3261e}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.stat{background:#f5f3ee;border-radius:10px;padding:8px}.stat span{display:block;font-size:.75rem;color:#666}.stat strong{font-size:.95rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:7px 0;border-bottom:1px solid #eee;text-align:left;font-weight:400}td{text-align:right;white-space:nowrap}tr.is-strong th,tr.is-strong td{font-weight:700}tr[hidden]{display:none}
+.muted{color:#777;font-size:.8rem}.note{font-size:.8rem;color:#666;margin-top:12px}.err{color:#b3261e;font-weight:600}
+footer{text-align:center;font-size:.85rem;color:#666;padding:0 16px 32px}footer a{color:#6b4eff}
+</style>
+</head>
+<body>
+<main>
+<h1>Profit margin &amp; markup calculator</h1>
+<p class="lead">Work out margin and markup from a price, or the price you need for a target margin or markup. Runs in your browser, nothing is sent anywhere.</p>
+<div class="grid" data-zh-tool="margin"><form class="panel" autocomplete="off" onsubmit="return false"><fieldset><legend>What do you know?</legend><div class="f"><label for="zh-mm-mode">I want to work out</label><div class="w"><select id="zh-mm-mode"><option value="price">Margin and markup from my price</option><option value="margin">The price for a target margin</option><option value="markup">The price for a target markup</option></select></div></div><div class="f" data-field="zh-mm-cost"><label for="zh-mm-cost">Cost</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-mm-cost" type="number" inputmode="decimal" value="40" min="0" step="any" aria-describedby="zh-mm-cost-hint"></div><p class="hint" id="zh-mm-cost-hint">Everything the item costs you to buy, make or get to the customer.</p></div><div class="f" data-field="zh-mm-price"><label for="zh-mm-price">Selling price</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-mm-price" type="number" inputmode="decimal" value="60" min="0" step="any"></div></div><div class="f" data-field="zh-mm-margin"><label for="zh-mm-margin">Target margin</label><div class="w"><input id="zh-mm-margin" type="number" inputmode="decimal" value="30" max="99.99" step="any"><span class="zh-tool__affix a" aria-hidden="true">%</span></div></div><div class="f" data-field="zh-mm-markup"><label for="zh-mm-markup">Target markup</label><div class="w"><input id="zh-mm-markup" type="number" inputmode="decimal" value="50" step="any"><span class="zh-tool__affix a" aria-hidden="true">%</span></div></div></fieldset></form><div class="panel" aria-live="polite"><p class="rl">Profit per sale</p><p class="big" data-out="profit">$0.00</p><p class="err" data-out="error" hidden></p><div class="stats"><div class="stat"><span>Margin</span><strong data-out="margin">0%</strong></div><div class="stat"><span>Markup</span><strong data-out="markup">0%</strong></div><div class="stat"><span>Selling price</span><strong data-out="price">$0.00</strong></div></div><table><tbody><tr><th scope="row">Cost</th><td data-out="cost">$0.00</td></tr><tr><th scope="row">Selling price</th><td data-out="pricerow">$0.00</td></tr><tr class="is-strong"><th scope="row">Profit</th><td data-out="profitrow">$0.00</td></tr></tbody></table><p class="note">Margin is profit as a share of the price. Markup is profit as a share of the cost. Same sale, two different percentages.</p></div></div>
+</main>
+<footer>Made by <a href="https://zeshanhaider.com/">Zeeshan Haider</a> · <a href="https://zeshanhaider.com/tools/profit-margin-markup-calculator/">zeshanhaider.com/tools/profit-margin-markup-calculator/</a></footer>
+<script>
+(function () {
+	'use strict';
+
+	var num = function (el, fallback) {
+		var v = parseFloat(el && el.value);
+		return isFinite(v) ? v : (fallback || 0);
+	};
+	var trim = function (n, d) {
+		var s = Number(n).toFixed(d === undefined ? 4 : d);
+		return s.indexOf('.') > -1 ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
+	};
+	var money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+	var $ = function (root, sel) { return root.querySelector(sel); };
+	var $$ = function (root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); };
+	var out = function (root, key) { return root.querySelector('[data-out="' + key + '"]'); };
+
+	/* Margin & markup ----------------------------------------------------- */
+	function initMargin(root) {
+		var f = function (id) { return document.getElementById(id); };
+		var mode = f('zh-mm-mode');
+		var fields = { price: $(root, '[data-field="zh-mm-price"]'), margin: $(root, '[data-field="zh-mm-margin"]'), markup: $(root, '[data-field="zh-mm-markup"]') };
+		var update = function () {
+			var m = mode.value;
+			Object.keys(fields).forEach(function (k) { fields[k].hidden = k !== m; });
+			var cost = Math.max(0, num(f('zh-mm-cost')));
+			var err = out(root, 'error');
+			var price;
+			err.hidden = true;
+			if (m === 'price') {
+				price = Math.max(0, num(f('zh-mm-price')));
+			} else if (m === 'margin') {
+				var mg = num(f('zh-mm-margin'));
+				if (mg >= 100) {
+					err.hidden = false;
+					err.textContent = 'A margin has to stay below 100%. At 100% the item would have cost nothing.';
+					return;
+				}
+				price = cost / (1 - mg / 100);
+			} else {
+				price = cost * (1 + num(f('zh-mm-markup')) / 100);
+			}
+			var profit = price - cost;
+			var margin = price > 0 ? profit / price * 100 : 0;
+			var markup = cost > 0 ? profit / cost * 100 : 0;
+			var big = out(root, 'profit');
+			big.textContent = money.format(profit);
+			big.classList.toggle('is-negative', profit < 0);
+			out(root, 'price').textContent = money.format(price);
+			out(root, 'margin').textContent = trim(margin, 2) + '%';
+			out(root, 'markup').textContent = cost > 0 ? trim(markup, 2) + '%' : '–';
+			out(root, 'cost').textContent = money.format(cost);
+			out(root, 'pricerow').textContent = money.format(price);
+			out(root, 'profitrow').textContent = money.format(profit);
+		};
+		root.addEventListener('input', update);
+		root.addEventListener('change', update);
+		update();
+	}
+
+	initMargin(document.querySelector('[data-zh-tool="margin"]'));
+})();
+</script>
+</body>
+</html>

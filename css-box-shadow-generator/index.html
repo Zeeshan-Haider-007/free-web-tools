@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS box-shadow generator</title>
+<meta name="description" content="Build layered CSS shadows from presets or your own values and copy the code. Runs in your browser, nothing is sent anywhere.">
+<style>
+html { font-size: 62.5%; }
+body { margin: 0; background: #F5F3EE; color: #5C605A; font: 1.6rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 120rem; margin: 0 auto; padding: 3.2rem 1.6rem 4.8rem; }
+h1 { margin: 0 0 .6rem; font-size: 3.2rem; line-height: 1.15; letter-spacing: -.03em; color: #151815; }
+.lead { max-width: 64ch; margin: 0 0 2.8rem; }
+footer { margin-top: 3.2rem; font-size: 1.4rem; }
+footer a { color: #4A2ED6; }
+/* ZH Tools — uses the site's design tokens (1rem = 10px). */
+.zh-tool {
+	--zt-radius: var(--radius-xl, 2.4rem);
+	--zt-field-radius: var(--radius-m, 1.2rem);
+	--zt-gap: var(--space-l, 2.4rem);
+	font-family: var(--font-body, Inter, system-ui, sans-serif);
+	color: var(--text-body, #5C605A);
+	font-size: var(--text-m, 1.6rem);
+	line-height: 1.5;
+}
+.zh-tool *,
+.zh-tool *::before,
+.zh-tool *::after { box-sizing: border-box; }
+
+.zh-tool__grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+	gap: var(--zt-gap);
+	align-items: start;
+}
+@media (max-width: 991px) {
+	.zh-tool__grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.zh-tool__panel {
+	background: var(--bg-surface, #fff);
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: var(--zt-radius);
+	padding: clamp(2rem, 3vw, 3.6rem);
+	box-shadow: var(--shadow-s, 0 1.2rem 3.2rem rgba(14, 17, 16, .08));
+	display: flex;
+	flex-direction: column;
+	gap: var(--zt-gap);
+	min-width: 0;
+}
+.zh-tool__panel--result {
+	position: sticky;
+	top: calc(var(--header-height, 7.6rem) + 2rem);
+	background: var(--quaternary, #0E1110);
+	border-color: var(--border-dark, #303631);
+	color: var(--light-80, rgba(255, 255, 255, .8));
+	box-shadow: var(--shadow-m, 0 2.4rem 6.4rem -2.4rem rgba(14, 17, 16, .2));
+	background-image: radial-gradient(circle at 90% 0%, var(--primary-40, rgba(107, 78, 255, .4)), transparent 45%);
+}
+@media (max-width: 991px) {
+	.zh-tool__panel--result { position: static; }
+}
+
+/* Form ------------------------------------------------------------------ */
+.zh-tool__group {
+	border: 0;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-m, 1.6rem);
+	min-width: 0;
+}
+.zh-tool__legend {
+	padding: 0;
+	margin-bottom: var(--space-s, 1.2rem);
+	font-size: var(--text-xs, 1.2rem);
+	font-weight: 800;
+	letter-spacing: .12em;
+	text-transform: uppercase;
+	color: var(--primary, #6B4EFF);
+}
+.zh-tool__row {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--space-m, 1.6rem);
+}
+@media (max-width: 560px) {
+	.zh-tool__row { grid-template-columns: minmax(0, 1fr); }
+}
+.zh-tool__field { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.zh-tool__label {
+	font-size: var(--text-s, 1.4rem);
+	font-weight: 700;
+	color: var(--text-title, #151815);
+}
+
+/* Results ---------------------------------------------------------------- */
+.zh-tool__result-label {
+	margin: 0;
+	font-size: var(--text-xs, 1.2rem);
+	font-weight: 800;
+	letter-spacing: .12em;
+	text-transform: uppercase;
+	color: var(--secondary, #D9FF5C);
+}
+.zh-tool__muted { color: var(--light-60, rgba(255, 255, 255, .6)); font-weight: 500; }
+.zh-tool__note {
+	margin: 0;
+	font-size: var(--text-xs, 1.2rem);
+	color: var(--light-60, rgba(255, 255, 255, .6));
+}
+.zh-tool > noscript .zh-tool__note { color: #FF9B8F; margin: 0; font-size: var(--text-s, 1.4rem); }
+
+/* Code output ------------------------------------------------------------ */
+.zh-tool__code-wrap { position: relative; }
+.zh-tool__code {
+	margin: 0;
+	padding: 1.8rem 9rem 1.8rem 1.8rem;
+	border-radius: var(--zt-field-radius);
+	background: var(--light-10, rgba(255, 255, 255, .08));
+	border: 0.1rem solid var(--light-10, rgba(255, 255, 255, .1));
+	white-space: pre-wrap;
+	word-break: break-word;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: var(--text-s, 1.4rem);
+	line-height: 1.6;
+	color: var(--secondary, #D9FF5C);
+}
+.zh-tool__copy {
+	position: absolute;
+	top: 1rem;
+	right: 1rem;
+	padding: .8rem 1.4rem;
+	border: 0;
+	border-radius: var(--radius-full, 999px);
+	background: var(--secondary, #D9FF5C);
+	color: var(--quaternary, #0E1110);
+	font: inherit;
+	font-size: var(--text-xs, 1.2rem);
+	font-weight: 800;
+	cursor: pointer;
+	transition: transform var(--transition-fast, .15s), background var(--transition-fast, .15s);
+}
+.zh-tool__copy:hover { transform: translateY(-.1rem); background: var(--light, #fff); }
+.zh-tool__copy.is-done { background: var(--light, #fff); }
+
+/* clamp() preview -------------------------------------------------------- */
+.zh-tool__range { width: 100%; accent-color: var(--secondary, #D9FF5C); cursor: pointer; }
+
+/* clip-path ------------------------------------------------------------- */
+.zh-tool__actions { display: flex; flex-wrap: wrap; gap: 1rem; }
+.zh-tool__btn {
+	padding: 1.1rem 1.8rem;
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: var(--radius-full, 999px);
+	background: transparent;
+	color: var(--text-title, #151815);
+	font: inherit;
+	font-size: var(--text-s, 1.4rem);
+	font-weight: 750;
+	cursor: pointer;
+	transition: background var(--transition-fast, .15s), border-color var(--transition-fast, .15s);
+}
+.zh-tool__btn:hover { background: var(--bg-surface-2, #ECE9E1); border-color: var(--text-title, #151815); }
+.zh-tool__shapes { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: -1.2rem; }
+.zh-tool__chip {
+	padding: .8rem 1.4rem;
+	border: 0.1rem solid var(--light-20, rgba(255, 255, 255, .2));
+	border-radius: var(--radius-full, 999px);
+	background: transparent;
+	color: var(--light, #fff);
+	font: inherit;
+	font-size: var(--text-s, 1.4rem);
+	font-weight: 650;
+	cursor: pointer;
+	transition: background var(--transition-fast, .15s), color var(--transition-fast, .15s), border-color var(--transition-fast, .15s);
+}
+.zh-tool__chip:hover { border-color: var(--secondary, #D9FF5C); }
+.zh-tool__chip[aria-checked="true"] {
+	background: var(--secondary, #D9FF5C);
+	border-color: var(--secondary, #D9FF5C);
+	color: var(--quaternary, #0E1110);
+}
+.zh-tool__slider { display: flex; flex-direction: column; gap: .6rem; }
+.zh-tool__slider .zh-tool__label { display: flex; justify-content: space-between; color: var(--light, #fff); }
+
+.zh-tool :focus-visible { outline: .3rem solid var(--secondary, #D9FF5C); outline-offset: .2rem; }
+.zh-tool__panel:not(.zh-tool__panel--result) :focus-visible { outline-color: var(--primary, #6B4EFF); }
+
+@media (prefers-reduced-motion: reduce) {
+	.zh-tool *,
+	.zh-tool *::before,
+	.zh-tool *::after { transition: none !important; }
+}
+
+/* Tool cards (Bricks class portfolio-tool-card__badge): monospace stack set here because the
+   Bricks typography control wraps a font stack in quotes. */
+
+/* px to rem --------------------------------------------------------------- */
+
+/* Contrast checker -------------------------------------------------------- */
+.zh-tool__swatch {
+	flex: none;
+	width: 3.6rem;
+	height: 3.6rem;
+	padding: 0;
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: .8rem;
+	background: none;
+	cursor: pointer;
+}
+.zh-tool__swatch::-webkit-color-swatch-wrapper { padding: 0; }
+.zh-tool__swatch::-webkit-color-swatch { border: 0; border-radius: .7rem; }
+.zh-tool__swatch::-moz-color-swatch { border: 0; border-radius: .7rem; }
+
+/* Shared: controls inside the light form panel --------------------------- */
+.zh-tool__panel:not(.zh-tool__panel--result) .zh-tool__slider .zh-tool__label { color: var(--text-title, #151815); }
+.zh-tool__panel:not(.zh-tool__panel--result) .zh-tool__range { accent-color: var(--primary, #6B4EFF); }
+.zh-tool__btn--s { padding: .7rem 1.2rem; font-size: var(--text-xs, 1.2rem); }
+.zh-tool__swatch--wide { width: 100%; }
+.zh-tool__panel--result .zh-tool__field .zh-tool__label { color: var(--light, #fff); }
+
+/* box-shadow ------------------------------------------------------------- */
+.zh-tool__layers { display: flex; flex-direction: column; gap: var(--space-m, 1.6rem); }
+.zh-tool__layer {
+	margin: 0;
+	padding: var(--space-m, 1.6rem);
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: var(--zt-field-radius);
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-m, 1.6rem);
+	min-width: 0;
+}
+.zh-tool__layer .zh-tool__legend { margin-bottom: 0; padding-inline: .6rem; }
+.zh-tool__layer-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.zh-tool__inline-check {
+	display: inline-flex; align-items: center; gap: .8rem;
+	font-size: var(--text-s, 1.4rem); font-weight: 650; color: var(--text-title, #151815); cursor: pointer;
+}
+.zh-tool__inline-check input { width: 1.8rem; height: 1.8rem; accent-color: var(--primary, #6B4EFF); }
+.zh-tool__shadow-stage {
+	display: grid;
+	place-items: center;
+	min-height: 28rem;
+	padding: 4.8rem;
+	border-radius: var(--zt-field-radius);
+	background: var(--bg-body, #F5F3EE);
+}
+.zh-tool__shadow-box { width: min(100%, 18rem); aspect-ratio: 1; background: #fff; }
+
+/* gradient --------------------------------------------------------------- */
+
+/* sparkline -------------------------------------------------------------- */
+.zh-tool__panel--result .zh-tool__code { max-height: 22rem; overflow: auto; }
+.zh-tool__panel:not(.zh-tool__panel--result) .zh-tool__muted { color: var(--text-body, #5C605A); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* time zone converter ---------------------------------------------------- */
+</style>
+</head>
+<body>
+<main>
+<h1>CSS box-shadow generator</h1>
+<p class="lead">Build layered CSS shadows from presets or your own values and copy the code. Runs in your browser, nothing is sent anywhere.</p>
+<div class="zh-tool zh-tool--shadow" data-zh-tool="box-shadow"><div class="zh-tool__grid"><form class="zh-tool__panel" autocomplete="off" onsubmit="return false"><fieldset class="zh-tool__group"><legend class="zh-tool__legend">Shadow layers</legend><div class="zh-tool__layers" data-out="layers"></div><div class="zh-tool__actions"><button type="button" class="zh-tool__btn" data-act="addlayer">Add layer</button></div></fieldset><fieldset class="zh-tool__group"><legend class="zh-tool__legend">Preview</legend><div class="zh-tool__row"><div class="zh-tool__field"><label class="zh-tool__label" for="zh-bs-box">Box color</label><input type="color" class="zh-tool__swatch zh-tool__swatch--wide" id="zh-bs-box" value="#ffffff"></div><div class="zh-tool__field"><label class="zh-tool__label" for="zh-bs-bg">Background</label><input type="color" class="zh-tool__swatch zh-tool__swatch--wide" id="zh-bs-bg" value="#f5f3ee"></div></div><div class="zh-tool__slider"><label class="zh-tool__label" for="zh-bs-radius">Corner radius <output class="zh-tool__muted" data-out="radius">16px</output></label><input class="zh-tool__range" type="range" id="zh-bs-radius" min="0" max="80" value="16"></div></fieldset></form><div class="zh-tool__panel zh-tool__panel--result"><div class="zh-tool__shadow-stage" data-out="stage"><div class="zh-tool__shadow-box" data-out="box"></div></div><p class="zh-tool__result-label">Presets</p><div class="zh-tool__shapes" role="radiogroup" aria-label="Presets"><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-preset="soft">Soft</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="true" data-preset="layered">Layered</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-preset="lifted">Lifted</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-preset="sharp">Hard offset</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-preset="inner">Inner</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-preset="glow">Glow</button></div><p class="zh-tool__result-label">Your CSS</p><div class="zh-tool__code-wrap"><pre class="zh-tool__code"><code id="zh-bs-out" data-out="css"></code></pre><button type="button" class="zh-tool__copy" data-copy="zh-bs-out"><span>Copy</span></button></div><p class="zh-tool__note">Stack two or three soft layers with negative spread for shadows that look like real light.</p></div></div><noscript><p class="zh-tool__note">This generator needs JavaScript.</p></noscript></div>
+<footer>Made by <a href="https://zeshanhaider.com/">Zeeshan Haider</a>. Hosted version with a guide: <a href="https://zeshanhaider.com/tools/css-box-shadow-generator/">zeshanhaider.com/tools/css-box-shadow-generator/</a></footer>
+</main>
+<script>
+(() => {
+  // <stdin>
+  var money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  var $ = function(root, sel) {
+    return root.querySelector(sel);
+  };
+  var $$ = function(root, sel) {
+    return Array.prototype.slice.call(root.querySelectorAll(sel));
+  };
+  var out = function(root, key) {
+    return root.querySelector('[data-out="' + key + '"]');
+  };
+  function initCopy(root) {
+    $$(root, "[data-copy]").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        var target = document.getElementById(btn.getAttribute("data-copy"));
+        if (!target) return;
+        var text = target.textContent;
+        var done = function() {
+          var label = btn.querySelector("span");
+          btn.classList.add("is-done");
+          label.textContent = "Copied";
+          setTimeout(function() {
+            btn.classList.remove("is-done");
+            label.textContent = "Copy";
+          }, 1600);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(done, function() {
+            fallbackCopy(text);
+            done();
+          });
+        } else {
+          fallbackCopy(text);
+          done();
+        }
+      });
+    });
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+    } catch (e) {
+    }
+    document.body.removeChild(ta);
+  }
+  function parseHex(v) {
+    var h = String(v || "").trim().replace(/^#/, "");
+    if (/^[0-9a-f]{3}$/i.test(h)) h = h.split("").map(function(c) {
+      return c + c;
+    }).join("");
+    if (!/^[0-9a-f]{6}$/i.test(h)) return null;
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function toHex(rgb) {
+    return "#" + rgb.map(function(c) {
+      return ("0" + Math.round(Math.max(0, Math.min(255, c))).toString(16)).slice(-2);
+    }).join("").toUpperCase();
+  }
+  function hexToRgba(hex, alpha) {
+    var c = parseHex(hex) || [0, 0, 0];
+    var a = Math.round(alpha * 100) / 100;
+    return a >= 1 ? toHex(c).toLowerCase() : "rgb(" + c.join(" ") + " / " + a + ")";
+  }
+  function el(tag, attrs, html) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function(k) {
+      e.setAttribute(k, attrs[k]);
+    });
+    if (html !== void 0) e.innerHTML = html;
+    return e;
+  }
+  var uid = 0;
+  function rangeRow(label, key, val, min, max, unit) {
+    var id = "zh-r" + ++uid;
+    return '<div class="zh-tool__slider"><label class="zh-tool__label" for="' + id + '">' + label + ' <output class="zh-tool__muted" data-show="' + key + '">' + val + unit + '</output></label><input class="zh-tool__range" type="range" id="' + id + '" data-k="' + key + '" data-unit="' + unit + '" min="' + min + '" max="' + max + '" value="' + val + '"></div>';
+  }
+  var SHADOWS = {
+    soft: [{ x: 0, y: 12, b: 32, s: -8, c: "#0E1110", o: 18, i: false }],
+    layered: [{ x: 0, y: 1, b: 2, s: 0, c: "#0E1110", o: 8, i: false }, { x: 0, y: 8, b: 16, s: -4, c: "#0E1110", o: 10, i: false }, { x: 0, y: 24, b: 48, s: -12, c: "#0E1110", o: 16, i: false }],
+    sharp: [{ x: 8, y: 8, b: 0, s: 0, c: "#0E1110", o: 100, i: false }],
+    inner: [{ x: 0, y: 2, b: 8, s: 0, c: "#0E1110", o: 20, i: true }],
+    glow: [{ x: 0, y: 0, b: 40, s: 4, c: "#6B4EFF", o: 55, i: false }],
+    lifted: [{ x: 0, y: 30, b: 60, s: -20, c: "#0E1110", o: 35, i: false }, { x: 0, y: 6, b: 12, s: -6, c: "#0E1110", o: 12, i: false }]
+  };
+  function initShadow(root) {
+    var list = out(root, "layers"), box = out(root, "box"), stage = out(root, "stage"), code = out(root, "css");
+    var f = function(id) {
+      return document.getElementById(id);
+    };
+    var layers = SHADOWS.layered.map(function(l) {
+      return Object.assign({}, l);
+    });
+    var value = function() {
+      return layers.map(function(l) {
+        return (l.i ? "inset " : "") + l.x + "px " + l.y + "px " + l.b + "px " + l.s + "px " + hexToRgba(l.c, l.o / 100);
+      }).join(",\n    ");
+    };
+    var paint = function() {
+      var v = value();
+      box.style.boxShadow = v.replace(/\n\s+/g, " ");
+      box.style.background = f("zh-bs-box").value;
+      box.style.borderRadius = f("zh-bs-radius").value + "px";
+      stage.style.background = f("zh-bs-bg").value;
+      out(root, "radius").textContent = f("zh-bs-radius").value + "px";
+      code.textContent = "box-shadow: " + (layers.length > 1 ? "\n    " : "") + v + ";";
+    };
+    var build = function() {
+      list.innerHTML = "";
+      layers.forEach(function(l, i) {
+        var card = el("fieldset", { "class": "zh-tool__layer" });
+        card.innerHTML = '<legend class="zh-tool__legend">Layer ' + (i + 1) + '</legend><div class="zh-tool__row">' + rangeRow("X offset", "x", l.x, -60, 60, "px") + rangeRow("Y offset", "y", l.y, -60, 60, "px") + '</div><div class="zh-tool__row">' + rangeRow("Blur", "b", l.b, 0, 120, "px") + rangeRow("Spread", "s", l.s, -60, 60, "px") + '</div><div class="zh-tool__row">' + rangeRow("Opacity", "o", l.o, 0, 100, "%") + '<div class="zh-tool__field"><span class="zh-tool__label">Color</span><input type="color" class="zh-tool__swatch" data-k="c" value="' + l.c.toLowerCase() + '" aria-label="Layer ' + (i + 1) + ' color"></div></div><div class="zh-tool__layer-foot"><label class="zh-tool__inline-check"><input type="checkbox" data-k="i"' + (l.i ? " checked" : "") + "> Inset</label>" + (layers.length > 1 ? '<button type="button" class="zh-tool__btn zh-tool__btn--s" data-remove="' + i + '">Remove layer</button>' : "") + "</div>";
+        card.addEventListener("input", function(e) {
+          var k = e.target.dataset.k;
+          if (!k) return;
+          if (k === "c") l.c = e.target.value;
+          else if (k === "i") l.i = e.target.checked;
+          else {
+            l[k] = Number(e.target.value);
+            var o = card.querySelector('[data-show="' + k + '"]');
+            if (o) o.textContent = e.target.value + e.target.dataset.unit;
+          }
+          paint();
+        });
+        card.addEventListener("change", function(e) {
+          if (e.target.dataset.k === "i") {
+            l.i = e.target.checked;
+            paint();
+          }
+        });
+        list.appendChild(card);
+      });
+      $$(list, "[data-remove]").forEach(function(b) {
+        b.addEventListener("click", function() {
+          layers.splice(Number(b.dataset.remove), 1);
+          build();
+          paint();
+        });
+      });
+    };
+    $(root, '[data-act="addlayer"]').addEventListener("click", function() {
+      if (layers.length >= 6) return;
+      layers.push({ x: 0, y: 10, b: 24, s: 0, c: "#0E1110", o: 15, i: false });
+      build();
+      paint();
+    });
+    $$(root, "[data-preset]").forEach(function(b) {
+      b.addEventListener("click", function() {
+        layers = SHADOWS[b.dataset.preset].map(function(l) {
+          return Object.assign({}, l);
+        });
+        $$(root, "[data-preset]").forEach(function(x) {
+          x.setAttribute("aria-checked", x === b ? "true" : "false");
+        });
+        build();
+        paint();
+      });
+    });
+    ["zh-bs-box", "zh-bs-bg", "zh-bs-radius"].forEach(function(id) {
+      f(id).addEventListener("input", paint);
+    });
+    build();
+    paint();
+  }
+  var TZ_LOCAL = (function() {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    } catch (e) {
+      return "UTC";
+    }
+  })();
+  var inits = { "box-shadow": initShadow };
+  function boot() {
+    $$(document, "[data-zh-tool]").forEach(function(root) {
+      if (root.dataset.ready) return;
+      root.dataset.ready = "1";
+      var fn = inits[root.getAttribute("data-zh-tool")];
+      if (fn) fn(root);
+      initCopy(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+</script>
+</body>
+</html>

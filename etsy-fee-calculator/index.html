@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etsy fee &amp; profit calculator</title>
+<meta name="description" content="See every fee Etsy takes from a sale and what is left as profit. Runs in your browser, nothing is sent anywhere.">
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#151815;background:#f5f3ee}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 40px}h1{font-size:1.75rem;margin:0 0 4px}.lead{margin:0 0 20px;color:#555}
+.grid{display:grid;gap:16px}@media(min-width:800px){.grid{grid-template-columns:1.1fr 1fr;align-items:start}}
+.grid>*{min-width:0}.panel{background:#fff;border:1px solid #e2dfd6;border-radius:14px;padding:18px}fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}legend{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6b4eff;margin-bottom:8px}
+.f{margin-bottom:12px}.f[hidden]{display:none}label{font-weight:600;font-size:.9rem;display:block;margin-bottom:4px}.w{display:flex;align-items:center;border:1px solid #cfcabd;border-radius:10px;background:#fff}.w:focus-within{outline:2px solid #6b4eff;outline-offset:1px}
+.a{padding:0 10px;color:#666}input[type=number],select{flex:1;min-width:0;width:100%;text-overflow:ellipsis;border:0;background:transparent;font:inherit;padding:10px;border-radius:10px}input[type=number]:focus,select:focus{outline:none}
+.row{display:grid;gap:12px}@media(min-width:520px){.row{grid-template-columns:1fr 1fr}.row3{grid-template-columns:1fr 1fr 1fr}}
+.hint{font-size:.8rem;color:#666;margin:4px 0 0}.c{display:flex;gap:10px;align-items:flex-start;border:1px solid #e2dfd6;border-radius:10px;padding:10px;margin-bottom:8px;font-weight:400}.c input{margin-top:4px;width:18px;height:18px}.c small{display:block;color:#666;font-size:.8rem}
+.rl{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#666;margin:0}.big{font-size:2.4rem;font-weight:800;margin:0 0 12px}.big.is-negative{color:#b3261e}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.stat{background:#f5f3ee;border-radius:10px;padding:8px}.stat span{display:block;font-size:.75rem;color:#666}.stat strong{font-size:.95rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:7px 0;border-bottom:1px solid #eee;text-align:left;font-weight:400}td{text-align:right;white-space:nowrap}tr.is-strong th,tr.is-strong td{font-weight:700}tr[hidden]{display:none}
+.muted{color:#777;font-size:.8rem}.note{font-size:.8rem;color:#666;margin-top:12px}.err{color:#b3261e;font-weight:600}
+footer{text-align:center;font-size:.85rem;color:#666;padding:0 16px 32px}footer a{color:#6b4eff}
+</style>
+</head>
+<body>
+<main>
+<h1>Etsy fee &amp; profit calculator</h1>
+<p class="lead">See every fee Etsy takes from a sale and what is left as profit. Runs in your browser, nothing is sent anywhere.</p>
+<div class="grid" data-zh-tool="etsy-fees"><form class="panel" autocomplete="off" onsubmit="return false"><fieldset><legend>The sale</legend><div class="f"><label for="zh-et-region">Where your bank account is</label><div class="w"><select id="zh-et-region"><option value="us">United States (3% + $0.25)</option><option value="uk">United Kingdom (4% + £0.20)</option><option value="ca">Canada, domestic or US order (3% + CA$0.25)</option><option value="ca-intl">Canada, other international order (4% + CA$0.25)</option><option value="au">Australia, domestic order (3% + A$0.25)</option><option value="au-intl">Australia, international order (4% + A$0.25)</option><option value="eu">Germany, France and other euro countries (4% + €0.30)</option><option value="custom">Custom rate (another country)</option></select></div><p class="hint">Sets the payment processing rate and the currency.</p></div><div class="row"><div class="f" data-field="zh-et-rate"><label for="zh-et-rate">Your processing rate</label><div class="w"><input id="zh-et-rate" type="number" inputmode="decimal" value="4" min="0" max="20" step="any"><span class="zh-tool__affix a" aria-hidden="true">%</span></div></div><div class="f" data-field="zh-et-fixed"><label for="zh-et-fixed">Your fixed fee</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-et-fixed" type="number" inputmode="decimal" value="0.30" min="0" max="1000" step="any"></div></div></div><div class="row"><div class="f" data-field="zh-et-price"><label for="zh-et-price">Item price</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-et-price" type="number" inputmode="decimal" value="30" min="0" step="any"></div></div><div class="f" data-field="zh-et-qty"><label for="zh-et-qty">Quantity in the order</label><div class="w"><input id="zh-et-qty" type="number" inputmode="decimal" value="1" min="1" step="1"></div></div></div><div class="row"><div class="f" data-field="zh-et-ship"><label for="zh-et-ship">Shipping charged</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-et-ship" type="number" inputmode="decimal" value="5" min="0" step="any" aria-describedby="zh-et-ship-hint"></div><p class="hint" id="zh-et-ship-hint">For the whole order. 0 for free shipping.</p></div><div class="f" data-field="zh-et-wrap"><label for="zh-et-wrap">Gift wrap charged</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-et-wrap" type="number" inputmode="decimal" value="0" min="0" step="any"></div></div></div><div class="f" data-field="zh-et-tax"><label for="zh-et-tax">Buyer&#x27;s sales tax</label><div class="w"><input id="zh-et-tax" type="number" inputmode="decimal" value="0" min="0" max="30" step="any" aria-describedby="zh-et-tax-hint"><span class="zh-tool__affix a" aria-hidden="true">%</span></div><p class="hint" id="zh-et-tax-hint">Etsy collects and pays it, but the processing fee is charged on it. Add the buyer&#x27;s rate for an exact figure.</p></div><div class="f" data-field="zh-et-listing"><label for="zh-et-listing">Listing fee in your currency</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-et-listing" type="number" inputmode="decimal" value="0.20" min="0" max="5" step="any" aria-describedby="zh-et-listing-hint"></div><p class="hint" id="zh-et-listing-hint">Etsy bills $0.20 USD per item sold. Enter what that comes to in your currency.</p></div></fieldset><fieldset><legend>Your costs</legend><div class="row row3"><div class="f" data-field="zh-et-cost"><label for="zh-et-cost">Cost per item</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-et-cost" type="number" inputmode="decimal" value="8" min="0" step="any" aria-describedby="zh-et-cost-hint"></div><p class="hint" id="zh-et-cost-hint">Materials and making.</p></div><div class="f" data-field="zh-et-label"><label for="zh-et-label">Postage you pay</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-et-label" type="number" inputmode="decimal" value="4.50" min="0" step="any"></div></div><div class="f" data-field="zh-et-other"><label for="zh-et-other">Other costs</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-et-other" type="number" inputmode="decimal" value="0" min="0" step="any" aria-describedby="zh-et-other-hint"></div><p class="hint" id="zh-et-other-hint">Packaging, Etsy Ads spend.</p></div></div></fieldset><fieldset><legend>Extras</legend><div class="f"><label for="zh-et-ads">Sale came through an Offsite Ad</label><div class="w"><select id="zh-et-ads"><option value="none">No, the buyer found it on Etsy</option><option value="15">Yes, 15% (shop under $10,000 a year)</option><option value="12">Yes, 12% (shop over $10,000 a year)</option></select></div><p class="hint">Capped at $100 USD per order.</p></div><div class="f" data-field="zh-et-rof"><label for="zh-et-rof">Regulatory operating fee</label><div class="w"><input id="zh-et-rof" type="number" inputmode="decimal" value="0" min="0" max="5" step="any" aria-describedby="zh-et-rof-hint"><span class="zh-tool__affix a" aria-hidden="true">%</span></div><p class="hint" id="zh-et-rof-hint">Not charged in the US. Some other countries add one: find your rate on Etsy&#x27;s fees page.</p></div><label class="zh-tool__check c"><input type="checkbox" id="zh-et-convert"><span><strong>Listing currency differs from your bank&#x27;s</strong><small>Adds Etsy&#x27;s 2.5% currency conversion fee.</small></span></label></fieldset></form><div class="panel" aria-live="polite"><p class="rl">Your profit</p><p class="big" data-out="profit">$0.00</p><div class="stats"><div class="stat"><span>Margin</span><strong data-out="margin">0%</strong></div><div class="stat"><span>Etsy takes</span><strong data-out="share">0%</strong></div><div class="stat"><span>Break-even price</span><strong data-out="breakeven">$0.00</strong></div></div><table><tbody><tr data-row="total"><th scope="row">Order total (items, shipping, gift wrap)</th><td data-out="total">$0.00</td></tr><tr data-row="listing"><th scope="row">Listing fees</th><td data-out="listing">$0.00</td></tr><tr data-row="trans"><th scope="row">Transaction fee (6.5%)</th><td data-out="trans">$0.00</td></tr><tr data-row="proc"><th scope="row">Payment processing <span class="muted" data-out="procrate"></span></th><td data-out="proc">$0.00</td></tr><tr data-row="ads"><th scope="row">Offsite Ads fee <span class="muted" data-out="adsrate"></span></th><td data-out="ads">$0.00</td></tr><tr data-row="rof"><th scope="row">Regulatory operating fee</th><td data-out="rof">$0.00</td></tr><tr data-row="convert"><th scope="row">Currency conversion (2.5%)</th><td data-out="convert">$0.00</td></tr><tr data-row="fees" class="is-strong"><th scope="row">Total Etsy fees</th><td data-out="fees">$0.00</td></tr><tr data-row="payout" class="is-strong"><th scope="row">You receive from Etsy</th><td data-out="payout">$0.00</td></tr><tr data-row="costs"><th scope="row">Your costs</th><td data-out="costs">$0.00</td></tr></tbody></table><p class="note">Etsy seller fees, checked December 2026 (etsy.com/legal/fees and Etsy Help: payment processing fees). Leaves out VAT on fees, Etsy Ads, Etsy Plus and deposit fees. Estimates only: your Etsy payment account is the final word.</p></div></div>
+</main>
+<footer>Made by <a href="https://zeshanhaider.com/">Zeeshan Haider</a> · <a href="https://zeshanhaider.com/tools/etsy-fee-calculator/">zeshanhaider.com/tools/etsy-fee-calculator/</a></footer>
+<script>
+(function () {
+	'use strict';
+
+	var num = function (el, fallback) {
+		var v = parseFloat(el && el.value);
+		return isFinite(v) ? v : (fallback || 0);
+	};
+	var trim = function (n, d) {
+		var s = Number(n).toFixed(d === undefined ? 4 : d);
+		return s.indexOf('.') > -1 ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
+	};
+	var money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+	var $ = function (root, sel) { return root.querySelector(sel); };
+	var $$ = function (root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); };
+	var out = function (root, key) { return root.querySelector('[data-out="' + key + '"]'); };
+
+	/* Etsy fees ------------------------------------------------------------ */
+	// Etsy seller fees (checked December 2026): $0.20 USD listing fee per item sold, 6.5% transaction fee
+	// on items + shipping + gift wrap, Etsy Payments processing by bank location on the total including tax,
+	// Offsite Ads 15% / 12% capped at $100 USD per order, 2.5% currency conversion.
+	var ET_REGIONS = {
+		us: { rate: 3, fixed: 0.25, cur: 'USD' },
+		uk: { rate: 4, fixed: 0.20, cur: 'GBP' },
+		ca: { rate: 3, fixed: 0.25, cur: 'CAD' },
+		'ca-intl': { rate: 4, fixed: 0.25, cur: 'CAD' },
+		au: { rate: 3, fixed: 0.25, cur: 'AUD' },
+		'au-intl': { rate: 4, fixed: 0.25, cur: 'AUD' },
+		eu: { rate: 4, fixed: 0.30, cur: 'EUR' }
+	};
+	var ET_SYMBOL = { USD: '$', GBP: '£', CAD: 'CA$', AUD: 'A$', EUR: '€' };
+	var ET_TRANS = 6.5, ET_LISTING = 0.20, ET_CONVERT = 2.5, ET_ADS_CAP = 100;
+	var etCents = function (n) { return Math.round(n * 100) / 100; };
+
+	function etsyCalc(v) {
+		var reg = v.region === 'custom' ? { rate: v.rate, fixed: v.fixed, cur: '' } : ET_REGIONS[v.region];
+		var items = v.price * v.qty;
+		var sale = items + v.ship + v.wrap;
+		var tax = sale * v.tax / 100;
+		var listing = (reg.cur === 'USD' ? ET_LISTING : v.listing) * v.qty;
+		var trans = etCents(sale * ET_TRANS / 100);
+		var proc = sale > 0 ? etCents((sale + tax) * reg.rate / 100 + reg.fixed) : 0;
+		var ads = v.ads ? sale * v.ads / 100 : 0;
+		var capped = reg.cur === 'USD' && ads > ET_ADS_CAP;
+		if (capped) ads = ET_ADS_CAP;
+		ads = etCents(ads);
+		var rof = etCents(sale * v.rof / 100);
+		var convert = v.convert ? etCents(sale * ET_CONVERT / 100) : 0;
+		var fees = listing + trans + proc + ads + rof + convert;
+		var payout = sale - fees;
+		var costs = v.cost * v.qty + v.label + v.other;
+		return { reg: reg, total: sale, listing: listing, trans: trans, proc: proc, ads: ads, capped: capped, rof: rof, convert: convert, fees: fees, payout: payout, costs: costs, profit: payout - costs };
+	}
+
+	function initEtsy(root) {
+		var f = function (id) { return document.getElementById(id); };
+		var field = function (id) { return $(root, '[data-field="' + id + '"]'); };
+		var formatters = {};
+		var fmt = function (cur, n) {
+			if (!cur) return (n < 0 ? '−' : '') + Math.abs(n).toFixed(2);
+			if (!formatters[cur]) formatters[cur] = new Intl.NumberFormat('en-US', { style: 'currency', currency: cur });
+			return formatters[cur].format(n);
+		};
+		var read = function () {
+			return {
+				region: f('zh-et-region').value,
+				rate: Math.max(0, num(f('zh-et-rate'))),
+				fixed: Math.max(0, num(f('zh-et-fixed'))),
+				price: Math.max(0, num(f('zh-et-price'))),
+				qty: Math.max(1, Math.floor(num(f('zh-et-qty'), 1))),
+				ship: Math.max(0, num(f('zh-et-ship'))),
+				wrap: Math.max(0, num(f('zh-et-wrap'))),
+				tax: Math.max(0, num(f('zh-et-tax'))),
+				listing: Math.max(0, num(f('zh-et-listing'))),
+				cost: Math.max(0, num(f('zh-et-cost'))),
+				label: Math.max(0, num(f('zh-et-label'))),
+				other: Math.max(0, num(f('zh-et-other'))),
+				ads: f('zh-et-ads').value === 'none' ? 0 : parseFloat(f('zh-et-ads').value),
+				rof: Math.max(0, num(f('zh-et-rof'))),
+				convert: f('zh-et-convert').checked
+			};
+		};
+		var update = function () {
+			var v = read();
+			var custom = v.region === 'custom';
+			var r = etsyCalc(v);
+			var cur = r.reg.cur;
+			var m = function (n) { return fmt(cur, n); };
+			field('zh-et-rate').hidden = !custom;
+			field('zh-et-fixed').hidden = !custom;
+			field('zh-et-listing').hidden = cur === 'USD';
+			$$(root, '.zh-tool__affix').forEach(function (a) {
+				if (a.textContent === '%') return;
+				a.textContent = cur ? ET_SYMBOL[cur] : '';
+				a.style.display = cur ? '' : 'none';
+			});
+
+			['total', 'payout'].forEach(function (k) { out(root, k).textContent = m(r[k]); });
+			['listing', 'trans', 'proc', 'ads', 'rof', 'convert', 'fees', 'costs'].forEach(function (k) { out(root, k).textContent = m(-r[k]); });
+			out(root, 'procrate').textContent = '(' + trim(r.reg.rate, 2) + '% + ' + m(r.reg.fixed) + ')';
+			out(root, 'adsrate').textContent = v.ads ? '(' + v.ads + '%' + (r.capped ? ', capped at $100' : '') + ')' : '';
+			['ads', 'rof', 'convert'].forEach(function (k) { $(root, '[data-row="' + k + '"]').hidden = r[k] === 0; });
+
+			var profitEl = out(root, 'profit');
+			profitEl.textContent = m(r.profit);
+			profitEl.classList.toggle('is-negative', r.profit < 0);
+			out(root, 'margin').textContent = r.total > 0 ? trim(r.profit / r.total * 100, 1) + '%' : '0%';
+			out(root, 'share').textContent = r.total > 0 ? trim(r.fees / r.total * 100, 1) + '%' : '0%';
+			// Break-even: the item price (same quantity, shipping and costs) where profit reaches zero.
+			var at = function (p) { return etsyCalc(Object.assign({}, v, { price: p })).profit; };
+			var lo = 0, hi = 1000000, be = out(root, 'breakeven');
+			if (at(lo) >= 0) {
+				be.textContent = m(0);
+			} else if (at(hi) < 0) {
+				be.textContent = 'Not reachable';
+			} else {
+				for (var i = 0; i < 60; i++) { var mid = (lo + hi) / 2; if (at(mid) >= 0) hi = mid; else lo = mid; }
+				be.textContent = m(Math.ceil(hi * 100) / 100);
+			}
+		};
+		root.addEventListener('input', update);
+		root.addEventListener('change', update);
+		update();
+	}
+
+	initEtsy(document.querySelector('[data-zh-tool="etsy-fees"]'));
+})();
+</script>
+</body>
+</html>

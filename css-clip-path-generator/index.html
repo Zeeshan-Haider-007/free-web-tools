@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS clip-path generator</title>
+<meta name="description" content="Pick a shape, drag the points, and copy the clip-path CSS. Polygons, circles, ellipses and rounded insets. Runs in your browser, nothing is sent anywhere.">
+<style>
+/* ZH Tools — uses the site's design tokens (1rem = 10px). */
+.zh-tool {
+	--zt-radius: var(--radius-xl, 2.4rem);
+	--zt-field-radius: var(--radius-m, 1.2rem);
+	--zt-gap: var(--space-l, 2.4rem);
+	font-family: var(--font-body, Inter, system-ui, sans-serif);
+	color: var(--text-body, #5C605A);
+	font-size: var(--text-m, 1.6rem);
+	line-height: 1.5;
+}
+.zh-tool *,
+.zh-tool *::before,
+.zh-tool *::after { box-sizing: border-box; }
+
+.zh-tool__grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+	gap: var(--zt-gap);
+	align-items: start;
+}
+@media (max-width: 991px) {
+	.zh-tool__grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.zh-tool__panel {
+	background: var(--bg-surface, #fff);
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: var(--zt-radius);
+	padding: clamp(2rem, 3vw, 3.6rem);
+	box-shadow: var(--shadow-s, 0 1.2rem 3.2rem rgba(14, 17, 16, .08));
+	display: flex;
+	flex-direction: column;
+	gap: var(--zt-gap);
+	min-width: 0;
+}
+.zh-tool__panel--result {
+	position: sticky;
+	top: calc(var(--header-height, 7.6rem) + 2rem);
+	background: var(--quaternary, #0E1110);
+	border-color: var(--border-dark, #303631);
+	color: var(--light-80, rgba(255, 255, 255, .8));
+	box-shadow: var(--shadow-m, 0 2.4rem 6.4rem -2.4rem rgba(14, 17, 16, .2));
+	background-image: radial-gradient(circle at 90% 0%, var(--primary-40, rgba(107, 78, 255, .4)), transparent 45%);
+}
+@media (max-width: 991px) {
+	.zh-tool__panel--result { position: static; }
+}
+
+/* Form ------------------------------------------------------------------ */
+.zh-tool__group {
+	border: 0;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-m, 1.6rem);
+	min-width: 0;
+}
+.zh-tool__legend {
+	padding: 0;
+	margin-bottom: var(--space-s, 1.2rem);
+	font-size: var(--text-xs, 1.2rem);
+	font-weight: 800;
+	letter-spacing: .12em;
+	text-transform: uppercase;
+	color: var(--primary, #6B4EFF);
+}
+.zh-tool__row {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--space-m, 1.6rem);
+}
+.zh-tool__row--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 560px) {
+	.zh-tool__row,
+	.zh-tool__row--3 { grid-template-columns: minmax(0, 1fr); }
+}
+.zh-tool__field { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.zh-tool__field[hidden] { display: none; }
+.zh-tool__label {
+	font-size: var(--text-s, 1.4rem);
+	font-weight: 700;
+	color: var(--text-title, #151815);
+}
+.zh-tool__input-wrap {
+	display: flex;
+	align-items: center;
+	background: var(--bg-body, #F5F3EE);
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: var(--zt-field-radius);
+	transition: border-color var(--transition-fast, .15s) var(--ease-standard, ease), box-shadow var(--transition-fast, .15s) var(--ease-standard, ease);
+}
+.zh-tool__input-wrap:focus-within {
+	border-color: var(--primary, #6B4EFF);
+	box-shadow: 0 0 0 .4rem var(--primary-10, rgba(107, 78, 255, .1));
+}
+.zh-tool__affix {
+	padding-inline: 1.4rem 0;
+	font-weight: 700;
+	color: var(--text-muted, #777B74);
+}
+.zh-tool__affix:last-child { padding-inline: 0 1.4rem; }
+.zh-tool__input {
+	flex: 1;
+	min-width: 0;
+	width: 100%;
+	height: 4.8rem;
+	padding-inline: 1.4rem;
+	border: 0;
+	background: transparent;
+	font: inherit;
+	font-weight: 600;
+	color: var(--text-title, #151815);
+	outline: none;
+	-moz-appearance: textfield;
+}
+.zh-tool__input::-webkit-outer-spin-button,
+.zh-tool__input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.zh-tool__affix + .zh-tool__input { padding-inline-start: .6rem; }
+select.zh-tool__input { cursor: pointer; padding-inline-end: 1rem; }
+.zh-tool__hint {
+	margin: 0;
+	font-size: var(--text-xs, 1.2rem);
+	line-height: 1.45;
+	color: var(--text-muted, #777B74);
+}
+.zh-tool__checks { display: flex; flex-direction: column; gap: var(--space-s, 1.2rem); }
+.zh-tool__check {
+	display: flex;
+	gap: 1.2rem;
+	align-items: flex-start;
+	padding: 1.4rem;
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: var(--zt-field-radius);
+	cursor: pointer;
+	transition: border-color var(--transition-fast, .15s);
+}
+.zh-tool__check:hover { border-color: var(--primary, #6B4EFF); }
+.zh-tool__check input {
+	flex: none;
+	width: 2rem;
+	height: 2rem;
+	margin: .2rem 0 0;
+	accent-color: var(--primary, #6B4EFF);
+}
+.zh-tool__check span { display: flex; flex-direction: column; gap: .2rem; font-size: var(--text-s, 1.4rem); }
+.zh-tool__check strong { color: var(--text-title, #151815); }
+.zh-tool__check small { color: var(--text-muted, #777B74); font-size: var(--text-xs, 1.2rem); }
+
+/* Results ---------------------------------------------------------------- */
+.zh-tool__result-label {
+	margin: 0;
+	font-size: var(--text-xs, 1.2rem);
+	font-weight: 800;
+	letter-spacing: .12em;
+	text-transform: uppercase;
+	color: var(--secondary, #D9FF5C);
+}
+.zh-tool__big {
+	margin: -1.2rem 0 0;
+	font-size: var(--text-6xl, clamp(4.4rem, 5vw, 6.4rem));
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: -0.05em;
+	color: var(--light, #fff);
+	font-variant-numeric: tabular-nums;
+}
+.zh-tool__big.is-negative { color: #FF9B8F; }
+.zh-tool__stats {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1rem;
+}
+.zh-tool__stat {
+	display: flex;
+	flex-direction: column;
+	gap: .2rem;
+	padding: 1.2rem 1.4rem;
+	border-radius: var(--zt-field-radius);
+	background: var(--light-10, rgba(255, 255, 255, .08));
+}
+.zh-tool__stat span { font-size: var(--text-2xs, 1.1rem); color: var(--light-60, rgba(255, 255, 255, .6)); }
+.zh-tool__stat strong { font-size: var(--text-l, 1.9rem); color: var(--light, #fff); font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) {
+	.zh-tool__stats { grid-template-columns: minmax(0, 1fr); }
+}
+.zh-tool__table { width: 100%; border-collapse: collapse; font-size: var(--text-s, 1.4rem); }
+.zh-tool__table th,
+.zh-tool__table td {
+	padding: 1rem 0;
+	border-bottom: 0.1rem solid var(--light-10, rgba(255, 255, 255, .1));
+	text-align: left;
+	font-weight: 500;
+	vertical-align: top;
+}
+.zh-tool__table td { text-align: right; color: var(--light, #fff); font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 1.2rem; }
+.zh-tool__table tr.is-strong th,
+.zh-tool__table tr.is-strong td { font-weight: 800; color: var(--light, #fff); }
+.zh-tool__table tr[hidden] { display: none; }
+.zh-tool__muted { color: var(--light-60, rgba(255, 255, 255, .6)); font-weight: 500; }
+.zh-tool__note {
+	margin: 0;
+	font-size: var(--text-xs, 1.2rem);
+	color: var(--light-60, rgba(255, 255, 255, .6));
+}
+.zh-tool > noscript .zh-tool__note,
+.zh-tool__error { color: #FF9B8F; margin: 0; font-size: var(--text-s, 1.4rem); }
+
+/* Code output ------------------------------------------------------------ */
+.zh-tool__code-wrap { position: relative; }
+.zh-tool__code {
+	margin: 0;
+	padding: 1.8rem 9rem 1.8rem 1.8rem;
+	border-radius: var(--zt-field-radius);
+	background: var(--light-10, rgba(255, 255, 255, .08));
+	border: 0.1rem solid var(--light-10, rgba(255, 255, 255, .1));
+	white-space: pre-wrap;
+	word-break: break-word;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: var(--text-s, 1.4rem);
+	line-height: 1.6;
+	color: var(--secondary, #D9FF5C);
+}
+.zh-tool__copy {
+	position: absolute;
+	top: 1rem;
+	right: 1rem;
+	padding: .8rem 1.4rem;
+	border: 0;
+	border-radius: var(--radius-full, 999px);
+	background: var(--secondary, #D9FF5C);
+	color: var(--quaternary, #0E1110);
+	font: inherit;
+	font-size: var(--text-xs, 1.2rem);
+	font-weight: 800;
+	cursor: pointer;
+	transition: transform var(--transition-fast, .15s), background var(--transition-fast, .15s);
+}
+.zh-tool__copy:hover { transform: translateY(-.1rem); background: var(--light, #fff); }
+.zh-tool__copy.is-done { background: var(--light, #fff); }
+
+/* Shared: controls inside the light form panel --------------------------- */
+.zh-tool__panel:not(.zh-tool__panel--result) .zh-tool__slider .zh-tool__label { color: var(--text-title, #151815); }
+.zh-tool__panel:not(.zh-tool__panel--result) .zh-tool__range { accent-color: var(--primary, #6B4EFF); }
+.zh-tool__slider[hidden] { display: none; }
+.zh-tool__sr {
+	position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+	overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.zh-tool__btn--s { padding: .7rem 1.2rem; font-size: var(--text-xs, 1.2rem); }
+.zh-tool__swatch--wide { width: 100%; }
+.zh-tool__panel--result .zh-tool__field .zh-tool__label { color: var(--light, #fff); }
+
+/* clip-path ------------------------------------------------------------- */
+.zh-tool__panel--stage { gap: var(--space-m, 1.6rem); }
+.zh-tool__stage {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 1;
+	border-radius: var(--zt-field-radius);
+	background-color: var(--bg-body, #F5F3EE);
+	background-image:
+		linear-gradient(45deg, var(--bg-surface-2, #ECE9E1) 25%, transparent 25%, transparent 75%, var(--bg-surface-2, #ECE9E1) 75%),
+		linear-gradient(45deg, var(--bg-surface-2, #ECE9E1) 25%, transparent 25%, transparent 75%, var(--bg-surface-2, #ECE9E1) 75%);
+	background-size: 2.4rem 2.4rem;
+	background-position: 0 0, 1.2rem 1.2rem;
+	touch-action: none;
+	user-select: none;
+}
+.zh-tool__ghost {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	border: 0.2rem dashed var(--border-primary, #DADDD5);
+}
+.zh-tool__shape {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(135deg, var(--primary, #6B4EFF) 10%, #9B87FF 55%, var(--secondary, #D9FF5C) 100%);
+	transition: clip-path .18s var(--ease-standard, ease);
+}
+.zh-tool__handles { position: absolute; inset: 0; }
+.zh-tool__handle {
+	position: absolute;
+	width: 2.4rem;
+	height: 2.4rem;
+	margin: -1.2rem 0 0 -1.2rem;
+	padding: 0;
+	border: 0.3rem solid var(--light, #fff);
+	border-radius: 50%;
+	background: var(--quaternary, #0E1110);
+	box-shadow: 0 .4rem 1.2rem rgba(14, 17, 16, .35);
+	cursor: grab;
+	touch-action: none;
+}
+.zh-tool__handle:active { cursor: grabbing; }
+.zh-tool__handle.is-active,
+.zh-tool__handle:focus-visible {
+	background: var(--secondary, #D9FF5C);
+	outline: .3rem solid var(--primary, #6B4EFF);
+	outline-offset: .1rem;
+}
+.zh-tool__actions { display: flex; flex-wrap: wrap; gap: 1rem; }
+.zh-tool__actions[hidden] { display: none; }
+.zh-tool__btn {
+	padding: 1.1rem 1.8rem;
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: var(--radius-full, 999px);
+	background: transparent;
+	color: var(--text-title, #151815);
+	font: inherit;
+	font-size: var(--text-s, 1.4rem);
+	font-weight: 750;
+	cursor: pointer;
+	transition: background var(--transition-fast, .15s), border-color var(--transition-fast, .15s);
+}
+.zh-tool__btn:hover { background: var(--bg-surface-2, #ECE9E1); border-color: var(--text-title, #151815); }
+.zh-tool__shapes { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: -1.2rem; }
+.zh-tool__chip {
+	padding: .8rem 1.4rem;
+	border: 0.1rem solid var(--light-20, rgba(255, 255, 255, .2));
+	border-radius: var(--radius-full, 999px);
+	background: transparent;
+	color: var(--light, #fff);
+	font: inherit;
+	font-size: var(--text-s, 1.4rem);
+	font-weight: 650;
+	cursor: pointer;
+	transition: background var(--transition-fast, .15s), color var(--transition-fast, .15s), border-color var(--transition-fast, .15s);
+}
+.zh-tool__chip:hover { border-color: var(--secondary, #D9FF5C); }
+.zh-tool__chip[aria-checked="true"] {
+	background: var(--secondary, #D9FF5C);
+	border-color: var(--secondary, #D9FF5C);
+	color: var(--quaternary, #0E1110);
+}
+.zh-tool__sliders { display: flex; flex-direction: column; gap: 1.4rem; }
+.zh-tool__sliders:empty { display: none; }
+.zh-tool__slider { display: flex; flex-direction: column; gap: .6rem; }
+.zh-tool__slider .zh-tool__label { display: flex; justify-content: space-between; color: var(--light, #fff); }
+
+.zh-tool :focus-visible { outline: .3rem solid var(--secondary, #D9FF5C); outline-offset: .2rem; }
+.zh-tool__panel:not(.zh-tool__panel--result) :focus-visible { outline-color: var(--primary, #6B4EFF); }
+.zh-tool__input:focus-visible { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+	.zh-tool *,
+	.zh-tool *::before,
+	.zh-tool *::after { transition: none !important; }
+}
+
+html{font-size:62.5%}body{margin:0;background:#f5f3ee;color:#151815;font:1.6rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:2.4rem 1.6rem 4rem}h1{font-size:2.8rem;line-height:1.2;margin:0 0 .4rem}.lead{margin:0 0 2rem;color:#555}
+footer{text-align:center;font-size:1.4rem;color:#666;padding:0 1.6rem 3.2rem}footer a{color:#6b4eff}
+.zh-tool__panel--result{background-image:none}
+</style>
+</head>
+<body>
+<main>
+<h1>CSS clip-path generator</h1>
+<p class="lead">Pick a shape, drag the points, and copy the clip-path CSS. Polygons, circles, ellipses and rounded insets. Runs in your browser, nothing is sent anywhere.</p>
+<div class="zh-tool zh-tool--clip" data-zh-tool="clip-path"><div class="zh-tool__grid"><div class="zh-tool__panel zh-tool__panel--stage"><div class="zh-tool__stage" data-out="stage"><div class="zh-tool__ghost" aria-hidden="true"></div><div class="zh-tool__shape" data-out="shape"></div><div class="zh-tool__handles" data-out="handles"></div></div><p class="zh-tool__hint">Drag a point to move it. Select a point and use the arrow keys for fine control (hold Shift for 10%).</p><div class="zh-tool__actions" data-poly-only><button type="button" class="zh-tool__btn" data-act="add">Add point</button><button type="button" class="zh-tool__btn" data-act="remove">Remove point</button></div></div><div class="zh-tool__panel zh-tool__panel--result"><p class="zh-tool__result-label">Shape</p><div class="zh-tool__shapes" role="radiogroup" aria-label="Shape presets"><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-shape="triangle">Triangle</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-shape="trapezoid">Trapezoid</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-shape="parallelogram">Parallelogram</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-shape="rhombus">Rhombus</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-shape="pentagon">Pentagon</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="true" data-shape="hexagon">Hexagon</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-shape="octagon">Octagon</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-shape="star">Star</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-shape="chevron">Chevron</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-shape="arrow">Arrow</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-shape="message">Message</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-shape="cross">Cross</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-shape="slant">Slanted edge</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-shape="circle">Circle</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-shape="ellipse">Ellipse</button><button type="button" class="zh-tool__chip" role="radio" aria-checked="false" data-shape="inset">Inset (rounded)</button></div><div class="zh-tool__sliders" data-out="sliders"></div><p class="zh-tool__result-label">Your CSS</p><div class="zh-tool__code-wrap"><pre class="zh-tool__code"><code id="zh-cp-out" data-out="css">clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);</code></pre><button type="button" class="zh-tool__copy" data-copy="zh-cp-out"><span>Copy</span></button></div></div></div><noscript><p class="zh-tool__note">This generator needs JavaScript.</p></noscript></div>
+</main>
+<footer>Made by <a href="https://zeshanhaider.com/">Zeeshan Haider</a> · <a href="https://zeshanhaider.com/tools/css-clip-path-generator/">zeshanhaider.com/tools/css-clip-path-generator/</a></footer>
+<script>
+/* ZH Tools: calculators and CSS generators for zeshanhaider.com/tools/.
+ * Runs entirely in the browser. No dependencies. */
+(function () {
+	'use strict';
+
+	var num = function (el, fallback) {
+		var v = parseFloat(el && el.value);
+		return isFinite(v) ? v : (fallback || 0);
+	};
+	var trim = function (n, d) {
+		var s = Number(n).toFixed(d === undefined ? 4 : d);
+		return s.indexOf('.') > -1 ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
+	};
+	var money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+	var $ = function (root, sel) { return root.querySelector(sel); };
+	var $$ = function (root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); };
+	var out = function (root, key) { return root.querySelector('[data-out="' + key + '"]'); };
+
+	/* Copy buttons ------------------------------------------------------- */
+	function initCopy(root) {
+		$$(root, '[data-copy]').forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				var target = document.getElementById(btn.getAttribute('data-copy'));
+				if (!target) return;
+				var text = target.textContent;
+				var done = function () {
+					var label = btn.querySelector('span');
+					btn.classList.add('is-done');
+					label.textContent = 'Copied';
+					setTimeout(function () { btn.classList.remove('is-done'); label.textContent = 'Copy'; }, 1600);
+				};
+				if (navigator.clipboard && window.isSecureContext) {
+					navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+				} else {
+					fallbackCopy(text); done();
+				}
+			});
+		});
+	}
+	function fallbackCopy(text) {
+		var ta = document.createElement('textarea');
+		ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+		document.body.appendChild(ta); ta.select();
+		try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+		document.body.removeChild(ta);
+	}
+
+	/* CSS clip-path ------------------------------------------------------- */
+	var POLY = {
+		triangle: [[50, 0], [100, 100], [0, 100]],
+		trapezoid: [[20, 0], [80, 0], [100, 100], [0, 100]],
+		parallelogram: [[25, 0], [100, 0], [75, 100], [0, 100]],
+		rhombus: [[50, 0], [100, 50], [50, 100], [0, 50]],
+		pentagon: [[50, 0], [100, 38], [82, 100], [18, 100], [0, 38]],
+		hexagon: [[25, 0], [75, 0], [100, 50], [75, 100], [25, 100], [0, 50]],
+		octagon: [[30, 0], [70, 0], [100, 30], [100, 70], [70, 100], [30, 100], [0, 70], [0, 30]],
+		star: [[50, 0], [61, 35], [98, 35], [68, 57], [79, 91], [50, 70], [21, 91], [32, 57], [2, 35], [39, 35]],
+		chevron: [[75, 0], [100, 50], [75, 100], [0, 100], [25, 50], [0, 0]],
+		arrow: [[0, 20], [60, 20], [60, 0], [100, 50], [60, 100], [60, 80], [0, 80]],
+		message: [[0, 0], [100, 0], [100, 75], [75, 75], [75, 100], [50, 75], [0, 75]],
+		cross: [[35, 0], [65, 0], [65, 35], [100, 35], [100, 65], [65, 65], [65, 100], [35, 100], [35, 65], [0, 65], [0, 35], [35, 35]],
+		slant: [[0, 0], [100, 0], [100, 85], [0, 100]]
+	};
+	var BASIC = {
+		circle: { r: 50, x: 50, y: 50 },
+		ellipse: { rx: 50, ry: 35, x: 50, y: 50 },
+		inset: { t: 10, r: 10, b: 10, l: 10, round: 12 }
+	};
+	var LABELS = { r: 'Radius', rx: 'Radius X', ry: 'Radius Y', x: 'Centre X', y: 'Centre Y', t: 'Top', b: 'Bottom', l: 'Left', round: 'Corner radius' };
+
+	function initClip(root) {
+		var stage = out(root, 'stage'), shapeEl = out(root, 'shape'), handles = out(root, 'handles');
+		var sliders = out(root, 'sliders'), codeEl = out(root, 'css');
+		var polyOnly = $(root, '[data-poly-only]');
+		var state = { shape: 'hexagon', points: POLY.hexagon.map(function (p) { return p.slice(); }), basic: null, sel: 0 };
+
+		var value = function () {
+			if (state.basic) {
+				var b = state.basic;
+				if (state.shape === 'circle') return 'circle(' + b.r + '% at ' + b.x + '% ' + b.y + '%)';
+				if (state.shape === 'ellipse') return 'ellipse(' + b.rx + '% ' + b.ry + '% at ' + b.x + '% ' + b.y + '%)';
+				return 'inset(' + b.t + '% ' + b.r + '% ' + b.b + '% ' + b.l + '%' + (b.round ? ' round ' + b.round + 'px' : '') + ')';
+			}
+			return 'polygon(' + state.points.map(function (p) { return trim(p[0], 1) + '% ' + trim(p[1], 1) + '%'; }).join(', ') + ')';
+		};
+		var render = function () {
+			var v = value();
+			shapeEl.style.clipPath = v;
+			shapeEl.style.webkitClipPath = v;
+			codeEl.textContent = 'clip-path: ' + v + ';';
+			polyOnly.hidden = !!state.basic;
+			handles.innerHTML = '';
+			if (!state.basic) {
+				state.points.forEach(function (p, i) {
+					var h = document.createElement('button');
+					h.type = 'button';
+					h.className = 'zh-tool__handle' + (i === state.sel ? ' is-active' : '');
+					h.style.left = p[0] + '%';
+					h.style.top = p[1] + '%';
+					h.setAttribute('aria-label', 'Point ' + (i + 1) + ' at ' + trim(p[0], 1) + '% ' + trim(p[1], 1) + '%');
+					h.dataset.i = i;
+					handles.appendChild(h);
+				});
+			}
+		};
+		var buildSliders = function () {
+			sliders.innerHTML = '';
+			if (!state.basic) return;
+			Object.keys(state.basic).forEach(function (k) {
+				var max = state.shape === 'inset' && k !== 'round' ? 50 : 100;
+				var id = 'zh-cp-' + k;
+				var wrap = document.createElement('div');
+				wrap.className = 'zh-tool__slider';
+				wrap.innerHTML = '<label class="zh-tool__label" for="' + id + '">' + (state.shape === 'inset' && k === 'r' ? 'Right' : LABELS[k]) +
+					' <output class="zh-tool__muted">' + state.basic[k] + (k === 'round' ? 'px' : '%') + '</output></label>' +
+					'<input class="zh-tool__range" type="range" id="' + id + '" min="0" max="' + max + '" value="' + state.basic[k] + '">';
+				var input = wrap.querySelector('input'), o = wrap.querySelector('output');
+				input.addEventListener('input', function () {
+					state.basic[k] = Number(input.value);
+					o.textContent = input.value + (k === 'round' ? 'px' : '%');
+					render();
+				});
+				sliders.appendChild(wrap);
+			});
+		};
+		var choose = function (name) {
+			state.shape = name;
+			state.sel = 0;
+			if (BASIC[name]) {
+				state.basic = Object.assign({}, BASIC[name]);
+			} else {
+				state.basic = null;
+				state.points = POLY[name].map(function (p) { return p.slice(); });
+			}
+			$$(root, '[data-shape]').forEach(function (b) { b.setAttribute('aria-checked', b.dataset.shape === name ? 'true' : 'false'); });
+			buildSliders();
+			render();
+		};
+
+		$$(root, '[data-shape]').forEach(function (b) {
+			b.addEventListener('click', function () { choose(b.dataset.shape); });
+		});
+
+		// Dragging.
+		var dragging = -1;
+		var toPct = function (e) {
+			var r = stage.getBoundingClientRect();
+			var x = (e.clientX - r.left) / r.width * 100, y = (e.clientY - r.top) / r.height * 100;
+			return [Math.round(Math.max(0, Math.min(100, x))), Math.round(Math.max(0, Math.min(100, y)))];
+		};
+		handles.addEventListener('pointerdown', function (e) {
+			var h = e.target.closest('.zh-tool__handle');
+			if (!h) return;
+			e.preventDefault();
+			dragging = Number(h.dataset.i);
+			state.sel = dragging;
+			h.setPointerCapture(e.pointerId);
+			render();
+			var again = handles.children[dragging];
+			if (again) again.focus();
+		});
+		handles.addEventListener('pointermove', function (e) {
+			if (dragging < 0) return;
+			state.points[dragging] = toPct(e);
+			var h = handles.children[dragging];
+			if (h) {
+				h.style.left = state.points[dragging][0] + '%';
+				h.style.top = state.points[dragging][1] + '%';
+			}
+			var v = value();
+			shapeEl.style.clipPath = v; shapeEl.style.webkitClipPath = v;
+			codeEl.textContent = 'clip-path: ' + v + ';';
+		});
+		var stop = function () { if (dragging > -1) { dragging = -1; render(); var h = handles.children[state.sel]; if (h) h.focus(); } };
+		handles.addEventListener('pointerup', stop);
+		handles.addEventListener('pointercancel', stop);
+		handles.addEventListener('focusin', function (e) {
+			var h = e.target.closest('.zh-tool__handle');
+			if (!h) return;
+			state.sel = Number(h.dataset.i);
+			$$(handles, '.zh-tool__handle').forEach(function (x) { x.classList.toggle('is-active', x === h); });
+		});
+		handles.addEventListener('keydown', function (e) {
+			var h = e.target.closest('.zh-tool__handle');
+			if (!h) return;
+			var step = e.shiftKey ? 10 : 1, p = state.points[state.sel];
+			var map = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+			if (!map[e.key]) return;
+			e.preventDefault();
+			p[0] = Math.max(0, Math.min(100, p[0] + map[e.key][0]));
+			p[1] = Math.max(0, Math.min(100, p[1] + map[e.key][1]));
+			render();
+			var again = handles.children[state.sel];
+			if (again) again.focus();
+		});
+
+		$(root, '[data-act="add"]').addEventListener('click', function () {
+			var a = state.points[state.sel], b = state.points[(state.sel + 1) % state.points.length];
+			state.points.splice(state.sel + 1, 0, [Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2)]);
+			state.sel += 1;
+			render();
+		});
+		$(root, '[data-act="remove"]').addEventListener('click', function () {
+			if (state.points.length <= 3) return;
+			state.points.splice(state.sel, 1);
+			state.sel = Math.max(0, state.sel - 1);
+			render();
+		});
+
+		choose('hexagon');
+	}
+
+	/* Boot --------------------------------------------------------------- */
+	var inits = { 'clip-path': initClip };
+	function boot() {
+		$$(document, '[data-zh-tool]').forEach(function (root) {
+			if (root.dataset.ready) return;
+			root.dataset.ready = '1';
+			var fn = inits[root.getAttribute('data-zh-tool')];
+			if (fn) fn(root);
+			initCopy(root);
+		});
+	}
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+</script>
+</body>
+</html>

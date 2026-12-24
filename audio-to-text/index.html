@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio to text, without uploading it</title>
+<meta name="description" content="Record your voice or bring a file and get text you can edit, copy or save as subtitles. It works in almost 100 languages, and the audio never leaves your device.">
+<style>
+html { font-size: 62.5%; }
+body { margin: 0; background: #F5F3EE; color: #5C605A; font: 1.6rem/1.5 Inter, system-ui, sans-serif; --header-height: 0rem; }
+.page { max-width: 120rem; margin: 0 auto; padding: clamp(2.4rem, 5vw, 6rem) 2rem; }
+h1 { margin: 0 0 1.2rem; font-size: clamp(3.4rem, 5vw, 5.6rem); line-height: 1.05; letter-spacing: -.045em; color: #151815; text-wrap: balance; }
+.intro { max-width: 60ch; margin: 0 0 4rem; font-size: 1.9rem; }
+footer { margin-top: 6rem; font-size: 1.4rem; }
+footer a { color: #4A2ED6; }
+/* Audio to text. Uses the site's design tokens (1rem = 10px). */
+.zh-stt {
+	--ink: var(--text-title, #151815);
+	--soft: var(--text-body, #5C605A);
+	--quiet: var(--text-muted, #6C706A);
+	--line: var(--border-primary, #DADDD5);
+	--violet: var(--primary, #6B4EFF);
+	--marker: var(--secondary, #D9FF5C);
+	--forest: var(--tertiary, #153C34);
+	font-family: var(--font-body, Inter, system-ui, sans-serif);
+	font-size: var(--text-m, 1.6rem);
+	line-height: 1.5;
+	color: var(--soft);
+}
+.zh-stt *, .zh-stt *::before, .zh-stt *::after { box-sizing: border-box; }
+.zh-stt p, .zh-stt ol, .zh-stt fieldset { margin: 0; padding: 0; border: 0; }
+.zh-stt [hidden] { display: none !important; }
+.zh-stt__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Only the parts that belong to the current state are shown. */
+.zh-stt [data-show] { display: none; }
+.zh-stt[data-state="idle"] [data-show~="idle"],
+.zh-stt[data-state="recording"] [data-show~="recording"],
+.zh-stt[data-state="ready"] [data-show~="ready"],
+.zh-stt[data-state="working"] [data-show~="working"],
+.zh-stt[data-state="done"] [data-show~="done"] { display: flex; }
+
+.zh-stt__sheet {
+	background: var(--bg-surface, #fff);
+	border-radius: var(--radius-2xl, 3.2rem);
+	padding: clamp(2.4rem, 4.5vw, 5.6rem) 0;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+.zh-stt__sheet > :not(.zh-stt__stage) { margin-inline: clamp(2rem, 4.5vw, 5.6rem); }
+
+/* The brief: settings written as a sentence */
+.zh-stt__brief {
+	font-size: clamp(2rem, 1.5rem + 1.3vw, 3rem);
+	line-height: 1.55;
+	letter-spacing: -.02em;
+	font-weight: 500;
+	color: var(--ink);
+}
+/* Dropdowns: a button in the sentence that opens a searchable list */
+.zh-stt__pick-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: .8rem;
+	max-width: 100%;
+	padding: 0 .2rem;
+	border: 0;
+	border-bottom: .2rem solid var(--primary-40, rgba(107,78,255,.4));
+	border-radius: 0;
+	background: none;
+	color: var(--violet);
+	font: inherit;
+	letter-spacing: inherit;
+	line-height: 1.3;
+	cursor: pointer;
+}
+.zh-stt__pick-btn:hover, .zh-stt__pick-btn[aria-expanded="true"] { border-color: var(--violet); }
+.zh-stt .zh-stt__pick-btn svg { flex: none; width: 1.3rem; height: .9rem; min-width: 0; font-size: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; transition: transform .15s; }
+.zh-stt .zh-stt__pick-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.zh-stt[data-state="working"] .zh-stt__pick-btn { pointer-events: none; opacity: .65; }
+.zh-stt .zh-stt__pick-btn:focus-visible { outline-width: .2rem; border-radius: .6rem; }
+.zh-stt__menu {
+	position: absolute;
+	inset: auto;
+	width: min(36rem, calc(100vw - 3.2rem));
+	margin: 0;
+	padding: .8rem;
+	border: .1rem solid var(--line);
+	border-radius: 2rem;
+	background: var(--bg-surface, #fff);
+	color: var(--ink);
+	font-size: 1.6rem;
+	box-shadow: 0 2.4rem 5.6rem -1.6rem rgba(14, 17, 16, .32);
+	overflow: hidden;
+}
+.zh-stt__find { position: relative; margin-bottom: .6rem; }
+.zh-stt__find svg { position: absolute; left: 1.4rem; top: 50%; width: 1.8rem; translate: 0 -50%; fill: none; stroke: var(--quiet); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.zh-stt__find input { width: 100%; height: 4.6rem; padding: 0 1.4rem 0 4.2rem; border: .15rem solid transparent; border-radius: 1.4rem; background: var(--bg-body, #F5F3EE); color: var(--ink); font: inherit; outline: none; box-shadow: none; }
+.zh-stt__find input:focus { border-color: var(--violet); }
+.zh-stt__find input::placeholder { color: var(--quiet); opacity: 1; }
+.zh-stt__options { max-height: min(34rem, 46vh); overflow-y: auto; overscroll-behavior: contain; outline: none; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.zh-stt__group { padding: 1.2rem 1.4rem .4rem; font-size: 1.3rem; font-weight: 600; color: var(--quiet); }
+.zh-stt__option { display: flex; align-items: center; gap: 1.2rem; min-height: 4.4rem; padding: .6rem 1.4rem; border-radius: 1.2rem; cursor: pointer; }
+.zh-stt__option > span { flex: 1; min-width: 0; }
+.zh-stt__option small { display: block; font-weight: 400; font-size: 1.3rem; line-height: 1.4; color: var(--quiet); }
+.zh-stt__option bdi { font-size: 1.4rem; color: var(--quiet); }
+.zh-stt__option svg { flex: none; width: 1.8rem; fill: none; stroke: var(--violet); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; }
+.zh-stt__option.is-at { background: var(--bg-body, #F5F3EE); }
+.zh-stt__option[aria-selected="true"] { color: var(--violet); font-weight: 700; }
+.zh-stt__option[aria-selected="true"] svg { visibility: visible; }
+.zh-stt__none { padding: 1.6rem 1.4rem !important; color: var(--soft); }
+.zh-stt__langhint { margin-top: 1rem !important; font-size: var(--text-s, 1.4rem); max-width: 90ch !important; }
+
+/* The wave: drop zone, recorder, progress and player in one place */
+.zh-stt__stage {
+	position: relative;
+	height: clamp(17rem, 21vw, 25rem);
+	margin-block: clamp(2rem, 3vw, 3.6rem);
+	display: grid;
+	place-items: center;
+	transition: background-color .15s;
+}
+.zh-stt__wave { position: absolute; inset: 0; width: 100%; height: 100%; }
+.zh-stt__rec {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 1.4rem;
+	min-height: 7.2rem;
+	padding: 0 3.6rem 0 2.8rem;
+	border: 0;
+	border-radius: 99rem;
+	background: var(--ink);
+	color: #fff;
+	font: inherit;
+	font-size: 2rem;
+	font-weight: 700;
+	letter-spacing: -.01em;
+	cursor: pointer;
+	box-shadow: 0 0 0 1.4rem var(--bg-surface, #fff);
+	transition: background-color .15s;
+}
+.zh-stt__controls { position: relative; display: flex; align-items: center; gap: 1.2rem; }
+.zh-stt[data-state="recording"] .zh-stt__controls { align-self: end; }
+.zh-stt__hold { display: none; align-items: center; justify-content: center; gap: 1rem; min-height: 7.2rem; min-width: 15.6rem; padding: 0 2.8rem 0 2.4rem; border: .2rem solid var(--ink); border-radius: 99rem; background: var(--bg-surface, #fff); color: var(--ink); font: inherit; font-size: 2rem; font-weight: 700; letter-spacing: -.01em; cursor: pointer; transition: background-color .15s, color .15s; }
+.zh-stt__hold:hover { background: var(--ink); color: #fff; }
+.zh-stt__hold svg { width: 2.4rem; height: 2.4rem; fill: currentColor; }
+.zh-stt__hold .i-play, .zh-stt.is-held .zh-stt__hold .i-pause { display: none; }
+.zh-stt.is-held .zh-stt__hold .i-play { display: block; }
+.zh-stt[data-state="recording"] .zh-stt__hold { display: inline-flex; }
+.zh-stt__rec:hover { background: var(--violet); }
+.zh-stt__rec-dot { width: 2rem; height: 2rem; border-radius: 50%; background: var(--marker); transition: border-radius .15s; }
+.zh-stt[data-state="recording"] .zh-stt__rec { background: var(--violet); box-shadow: none; }
+.zh-stt[data-state="recording"] .zh-stt__rec-dot { border-radius: .4rem; background: #fff; }
+.zh-stt:not([data-state="idle"], [data-state="recording"]) .zh-stt__rec { display: none; }
+.zh-stt:not([data-state="idle"], [data-state="recording"]) .zh-stt__stage { height: clamp(11rem, 13vw, 15rem); }
+.zh-stt__seek { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.zh-stt__stage:has(.zh-stt__seek:focus-visible) { outline: .3rem solid var(--violet); outline-offset: -.3rem; }
+.zh-stt__drop-msg { display: none; position: relative; font-size: 2.8rem; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+.zh-stt.is-over .zh-stt__stage { background: var(--marker); }
+.zh-stt.is-over .zh-stt__controls, .zh-stt.is-over .zh-stt__wave { visibility: hidden; }
+.zh-stt.is-over .zh-stt__drop-msg { display: block; position: absolute; }
+
+.zh-stt__under { flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.2rem 2rem; text-align: center; }
+.zh-stt__clock { font-size: 3.6rem; font-weight: 700; letter-spacing: -.04em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.zh-stt__btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 4.6rem;
+	padding: 0 2rem;
+	border: .15rem solid var(--ink);
+	border-radius: 99rem;
+	background: transparent;
+	color: var(--ink);
+	font: inherit;
+	font-size: var(--text-s, 1.4rem);
+	font-weight: 700;
+	cursor: pointer;
+	transition: background-color .15s, color .15s, border-color .15s;
+}
+.zh-stt__btn:hover { background: var(--ink); color: #fff; }
+.zh-stt__btn--main { background: var(--violet); border-color: var(--violet); color: #fff; }
+.zh-stt__btn--main:hover { background: var(--primary-dark, #4A2ED6); border-color: var(--primary-dark, #4A2ED6); }
+.zh-stt__link { border: 0; background: none; padding: .8rem 0; font: inherit; font-size: var(--text-s, 1.4rem); font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: .3em; cursor: pointer; }
+.zh-stt__links { display: flex; flex-wrap: wrap; gap: 0 2.4rem; }
+.zh-stt:not([data-state="done"]) [data-el="again"] { display: none; }
+.zh-stt__link:hover { color: var(--violet); }
+.zh-stt :is(button, select, a, [contenteditable]):focus-visible { outline: .3rem solid var(--violet); outline-offset: .3rem; }
+
+.zh-stt__bar { align-items: center; gap: 1.6rem; }
+.zh-stt__play { flex: none; width: 5.2rem; height: 5.2rem; border: 0; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.zh-stt__play:hover { background: var(--violet); }
+.zh-stt__play svg { width: 2.4rem; height: 2.4rem; fill: currentColor; }
+.zh-stt__play .i-pause, .zh-stt.is-playing .zh-stt__play .i-play { display: none; }
+.zh-stt.is-playing .zh-stt__play .i-pause { display: block; }
+.zh-stt__file { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.zh-stt__file strong { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zh-stt__file span { font-size: var(--text-s, 1.4rem); font-variant-numeric: tabular-nums; }
+
+/* Model choice: three columns on one rule, not three cards */
+.zh-stt__models { flex-wrap: wrap; margin-top: clamp(3.2rem, 4vw, 4.8rem) !important; min-width: 0; }
+.zh-stt__models legend { padding: 0; margin-bottom: 1.4rem; font-weight: 700; color: var(--ink); }
+.zh-stt__models label { flex: 1 1 0; position: relative; cursor: pointer; border-top: .2rem solid var(--line); padding: 1.6rem 1.6rem 0 0; }
+.zh-stt__models label:has(:checked) { border-color: var(--violet); }
+.zh-stt__models label:has(:checked)::before { content: ""; position: absolute; top: -.6rem; left: 0; width: 1rem; height: 1rem; border-radius: 50%; background: var(--violet); }
+.zh-stt__models label:has(:focus-visible) { outline: .3rem solid var(--violet); outline-offset: .4rem; }
+.zh-stt__models input { position: absolute; opacity: 0; }
+.zh-stt__models span { display: grid; gap: .2rem; }
+.zh-stt__models strong { font-size: 1.8rem; letter-spacing: -.01em; color: var(--ink); }
+.zh-stt__models label:hover strong, .zh-stt__models label:has(:checked) strong { color: var(--violet); }
+.zh-stt__models small, .zh-stt__models em { font-size: var(--text-s, 1.4rem); font-style: normal; color: var(--soft); opacity: 1; }
+.zh-stt__models em { color: var(--quiet); }
+
+.zh-stt__go { align-items: center; flex-wrap: wrap; gap: 1.6rem 2rem; margin-top: 3.2rem !important; }
+.zh-stt__go .zh-stt__btn { min-height: 5.6rem; padding-inline: 3.2rem; font-size: 1.7rem; }
+.zh-stt__go p { flex: 1 1 28rem; font-size: var(--text-s, 1.4rem); }
+
+.zh-stt__status { flex-direction: column; gap: 1rem; margin-top: 2.4rem !important; }
+.zh-stt__status-row { display: flex; justify-content: space-between; align-items: center; gap: 2rem; }
+.zh-stt__status p { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.zh-stt__meter { height: .6rem; border-radius: 1rem; background: var(--bg-surface-2, #ECE9E1); overflow: hidden; }
+.zh-stt__meter span { display: block; height: 100%; width: 0; background: var(--violet); border-radius: inherit; transition: width .3s; }
+.zh-stt__error { margin-top: 2.4rem !important; padding: 1.4rem 1.8rem !important; border-left: .4rem solid #B3261E !important; background: #FBEDEB; color: #7A1712; }
+
+/* Transcript */
+.zh-stt__text { margin-top: clamp(3.2rem, 4vw, 5.6rem); }
+.zh-stt__tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.6rem 2.4rem; padding: 1.4rem 0; position: sticky; top: var(--header-height, 7.6rem); z-index: 2; background: var(--bg-body, #F5F3EE); }
+.zh-stt__tools > p { font-weight: 700; color: var(--ink); }
+.zh-stt__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
+.zh-stt__toggle { display: inline-flex; align-items: center; gap: .8rem; margin-right: 1rem; font-size: var(--text-s, 1.4rem); font-weight: 600; color: var(--ink); cursor: pointer; }
+.zh-stt__toggle input { width: 1.8rem; height: 1.8rem; margin: 0; accent-color: var(--violet); }
+.zh-stt__lines { list-style: none; display: flex; flex-direction: column; gap: .4rem; margin-top: 1.6rem !important; }
+.zh-stt__line { display: grid; grid-template-columns: 7.2rem minmax(0, 72ch); align-items: baseline; }
+.zh-stt__at { justify-self: start; border: 0; background: none; padding: .8rem .8rem .8rem 0; font: inherit; font-size: var(--text-s, 1.4rem); font-variant-numeric: tabular-nums; color: var(--quiet); cursor: pointer; }
+.zh-stt__at:hover { color: var(--violet); text-decoration: underline; text-underline-offset: .3em; }
+.zh-stt__words { font-size: clamp(1.8rem, 1.6rem + .4vw, 2.1rem); line-height: 1.75; color: var(--ink); padding: .1rem 0; border-radius: .4rem; min-width: 0; overflow-wrap: anywhere; }
+/* The played line gets a highlighter pen, behind the words only. */
+.zh-stt__words mark { background: linear-gradient(transparent 12%, var(--marker) 12% 88%, transparent 88%); color: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 0 .3em; margin: 0 -.3em; }
+.zh-stt__words:is(:lang(ur), :lang(sd)) { font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", var(--font-body, sans-serif); line-height: 2.3; }
+.zh-stt__text.no-times .zh-stt__line { grid-template-columns: minmax(0, 72ch); }
+.zh-stt__text.no-times .zh-stt__at { display: none; }
+.zh-stt__tip { margin-top: 2.4rem !important; font-size: var(--text-s, 1.4rem); color: var(--quiet); }
+
+@media (max-width: 640px) {
+	.zh-stt__hold, .zh-stt__rec { min-height: 6.4rem; font-size: 1.8rem; }
+	.zh-stt__hold { min-width: 13.6rem; padding: 0 2rem 0 1.6rem; }
+	.zh-stt__models { flex-direction: column; }
+	.zh-stt__models label { flex: none; width: 100%; padding: 1.2rem 0; }
+	.zh-stt__models span { grid-template-columns: 1fr auto; }
+	.zh-stt__models em { grid-row: 1; grid-column: 2; align-self: center; }
+	.zh-stt__models small { grid-column: 1 / -1; }
+	.zh-stt__bar { flex-wrap: wrap; }
+	.zh-stt__links { flex-basis: 100%; }
+	.zh-stt__go .zh-stt__btn { width: 100%; }
+	.zh-stt__tools { position: static; }
+	.zh-stt__toggle { flex-basis: 100%; }
+	.zh-stt__line { grid-template-columns: 5.2rem minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .zh-stt * { transition: none !important; } }
+.zh-stt__models label:has(:disabled) { cursor: not-allowed; }
+.zh-stt__models label:has(:disabled) :is(strong, small, em) { color: var(--quiet); }
+</style>
+</head>
+<body>
+<main class="page">
+<h1>Audio to text, without uploading it</h1>
+<p class="intro">Record your voice or bring a file and get text you can edit, copy or save as subtitles. It works in almost 100 languages, and the audio never leaves your device.</p>
+<div class="zh-stt" data-zh-stt data-state="idle">
+	<div class="zh-stt__sheet">
+		<p class="zh-stt__brief">
+			The speech is in <span class="zh-stt__pick" data-pick="lang"><select data-el="lang" hidden><option value="">any language</option></select><button type="button" class="zh-stt__pick-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Language spoken"><span></span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="m2 2 4 4 4-4"/></svg></button></span>
+			and I want the text in <span class="zh-stt__pick" data-pick="task"><select data-el="task" hidden><option value="transcribe">the same language</option><option value="translate">English</option></select><button type="button" class="zh-stt__pick-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Language of the text"><span></span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="m2 2 4 4 4-4"/></svg></button></span>
+		</p>
+		<p class="zh-stt__langhint" data-el="langhint" hidden></p>
+
+		<div class="zh-stt__stage" data-el="stage">
+			<canvas class="zh-stt__wave" data-el="wave" aria-hidden="true"></canvas>
+			<input class="zh-stt__seek" data-el="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in the recording" hidden>
+			<div class="zh-stt__controls">
+				<button type="button" class="zh-stt__hold" data-el="hold">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4.5v15l12.5-7.5z"/><path class="i-pause" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg>
+					<span data-el="holdlabel">Pause</span>
+				</button>
+				<button type="button" class="zh-stt__rec" data-el="rec">
+					<span class="zh-stt__rec-dot" aria-hidden="true"></span>
+					<span data-el="reclabel">Record</span>
+				</button>
+			</div>
+			<p class="zh-stt__drop-msg" aria-hidden="true">Drop it here</p>
+		</div>
+
+		<div class="zh-stt__under" data-show="idle">
+			<p>or drop in an audio or video file, up to 30 minutes long</p>
+			<button type="button" class="zh-stt__btn" data-el="choose">Choose a file</button>
+			<input type="file" data-el="file" accept="audio/*,video/mp4,video/webm,video/quicktime,.m4a,.mp3,.wav,.ogg,.opus,.flac,.aac" hidden>
+		</div>
+
+		<div class="zh-stt__under" data-show="recording">
+			<p class="zh-stt__clock" data-el="clock">0:00</p>
+			<p data-el="recnote"></p>
+		</div>
+
+		<div class="zh-stt__bar" data-show="ready working done">
+			<button type="button" class="zh-stt__play" data-el="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4.5v15l12.5-7.5z"/><path class="i-pause" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>
+			<p class="zh-stt__file"><strong data-el="name"></strong><span data-el="time"></span></p>
+			<div class="zh-stt__links"><button type="button" class="zh-stt__link" data-el="again">Try another setting</button><button type="button" class="zh-stt__link" data-el="reset">Use another recording</button></div>
+		</div>
+
+		<fieldset class="zh-stt__models" data-show="idle ready">
+			<legend>How good should it be?</legend>
+			<label><input type="radio" name="zh-stt-model" value="base" checked><span><strong>Quick</strong><small>Clear English, short notes</small><em data-size="base"></em></span></label>
+			<label><input type="radio" name="zh-stt-model" value="small"><span><strong>Careful</strong><small>Most recordings</small><em data-size="small"></em></span></label>
+			<label><input type="radio" name="zh-stt-model" value="turbo"><span><strong>Best</strong><small>Accents, noise, Urdu, Hindi, Arabic</small><em data-size="turbo"></em></span></label>
+		</fieldset>
+
+		<div class="zh-stt__go" data-show="ready">
+			<button type="button" class="zh-stt__btn zh-stt__btn--main" data-el="go">Transcribe</button>
+			<p data-el="gonote"></p>
+		</div>
+
+		<div class="zh-stt__status" data-show="working">
+			<div class="zh-stt__status-row"><p data-el="status" role="status"></p><button type="button" class="zh-stt__link" data-el="cancel">Stop</button></div>
+			<div class="zh-stt__meter" data-el="meterwrap"><span data-el="meter"></span></div>
+		</div>
+
+		<p class="zh-stt__error" data-el="error" role="alert" hidden></p>
+	</div>
+
+	<section class="zh-stt__text" data-el="textwrap" aria-label="Transcript" hidden>
+		<header class="zh-stt__tools">
+			<p data-el="summary"></p>
+			<div class="zh-stt__actions">
+				<label class="zh-stt__toggle"><input type="checkbox" data-el="times" checked> Show times</label>
+				<button type="button" class="zh-stt__btn zh-stt__btn--main" data-el="copy">Copy text</button>
+				<button type="button" class="zh-stt__btn" data-dl="txt">Download .txt</button>
+				<button type="button" class="zh-stt__btn" data-dl="srt">.srt subtitles</button>
+				<button type="button" class="zh-stt__btn" data-dl="vtt">.vtt</button>
+			</div>
+		</header>
+		<ol class="zh-stt__lines" data-el="lines"></ol>
+		<p class="zh-stt__tip" data-el="tip">Press a time to hear that line. Click the words to correct them.</p>
+	</section>
+
+	<audio data-el="audio" preload="metadata" hidden></audio>
+	<noscript><p>This tool needs JavaScript, because the transcription runs in your browser.</p></noscript>
+</div>
+
+<footer>Made by <a href="https://zeshanhaider.com/">Zeeshan Haider</a>. The hosted version needs no download and runs on Cloudflare: <a href="https://zeshanhaider.com/tools/audio-to-text/">zeshanhaider.com/tools/audio-to-text/</a></footer>
+</main>
+<script>
+/* Audio to text for zeshanhaider.com/tools/audio-to-text/.
+ * Whisper (OpenAI, MIT) runs in the visitor's browser through Transformers.js (Hugging Face, Apache-2.0).
+ * The library and the model are downloaded; the audio is never uploaded. */
+(function () {
+	'use strict';
+
+	var LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+	var SR = 16000;
+	var MAX_SECONDS = 30 * 60;
+	var MAX_BYTES = 500 * 1024 * 1024;
+	// Two builds per model: one for the graphics card (WebGPU), one for the processor (WASM).
+	// size = MB of model files. ENGINE is the runtime that comes with every first use.
+	var ENGINE = 27;
+	var MODELS = {
+		base: { id: 'onnx-community/whisper-base', cpu: { device: 'wasm', dtype: 'q8', file: '_quantized', size: 80 } },
+		small: {
+			id: 'onnx-community/whisper-small',
+			gpu: { device: 'webgpu', dtype: 'q4', file: '_q4', size: 302 },
+			cpu: { device: 'wasm', dtype: 'q8', file: '_quantized', size: 252 }
+		},
+		turbo: { id: 'onnx-community/whisper-large-v3-turbo', gpu: { device: 'webgpu', dtype: 'q4f16', file: '_q4f16', size: 567 } }
+	};
+	var COMMON = 'en ur hi ar es fr de pt it tr ru zh ja ko id bn pa'.split(' ');
+	var OTHERS = 'af am as az ba be bg bo br bs ca cs cy da el et eu fa fi fo gl gu ha haw he hr ht hu hy is jw ka kk km kn la lb ln lo lt lv mg mi mk ml mn mr ms mt my ne nl nn no oc pl ps ro sa sd si sk sl sn so sq sr su sv sw ta te tg th tk tl tt uk uz vi yi yo'.split(' ');
+
+	/* Worker ------------------------------------------------------------- */
+	function workerMain() {
+		var lib, asr, loaded, queue = Promise.resolve();
+		var SR = 16000, WINDOW = 30 * SR;
+
+		function peak(a) { var m = 0; for (var i = 0; i < a.length; i += 4) { var v = Math.abs(a[i]); if (v > m) m = v; } return m; }
+
+		/* Model files arrive in 8 MB pieces, four at a time. Each finished piece is kept,
+		 * so a dropped connection or a closed tab carries on where it stopped. */
+		var PIECE = 8 * 1024 * 1024, got = 0, plain = self.fetch.bind(self);
+		function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+		function report(n) { got += n; postMessage({ type: 'download', mb: got / 1e6 }); }
+
+		async function piece(url, i, end, store) {
+			var key = url + '?8mb=' + i, hit = store && await store.match(key);
+			if (hit) { var old = await hit.arrayBuffer(); report(old.byteLength); return new Uint8Array(old); }
+			for (var tries = 0; ; tries++) {
+				var part = 0, stop = new AbortController(), timer;
+				var alive = function () { clearTimeout(timer); timer = setTimeout(function () { stop.abort(); }, 30000); };
+				try {
+					alive();
+					var size = end - i * PIECE + 1, out = new Uint8Array(size);
+					var res = await plain(url, { headers: { Range: 'bytes=' + i * PIECE + '-' + end }, signal: stop.signal });
+					if (res.status !== 206) throw new Error('fetch failed with status ' + res.status);
+					var reader = res.body.getReader();
+					for (;;) {
+						var step = await reader.read();
+						if (step.done) break;
+						alive();
+						out.set(step.value, part); part += step.value.length; report(step.value.length);
+					}
+					if (part !== size) throw new Error('fetch ended early');
+					clearTimeout(timer);
+					if (store) try { await store.put(key, new Response(out)); } catch (e) { /* storage full: carry on without it */ }
+					return out;
+				} catch (e) {
+					clearTimeout(timer); report(-part);
+					if (tries >= 7) throw new Error('network error: ' + (e && e.message));
+					await wait(Math.min(15000, 800 * Math.pow(2, tries)));
+				}
+			}
+		}
+
+		async function inPieces(url, init) {
+			var headers = new Headers(init && init.headers);
+			if (!/\.onnx$/.test(String(url)) || headers.has('Range') || (init && init.method && init.method !== 'GET')) return plain(url, init);
+			var probe = await plain(url, { headers: { Range: 'bytes=0-0' } });
+			var total = Number((probe.headers.get('Content-Range') || '').split('/')[1]);
+			if (probe.status !== 206 || !total) return plain(url, init);
+			var store = null, count = Math.ceil(total / PIECE), next = 0, jobs = [];
+			try { store = await caches.open('zh-stt-pieces'); } catch (e) { /* no storage */ }
+			var start = function () {
+				if (next >= count) return;
+				var i = next++, job = piece(url, i, Math.min(total, (i + 1) * PIECE) - 1, store);
+				job.catch(function () {});
+				jobs[i] = job;
+			};
+			for (var k = 0; k < 4; k++) start();
+			var at = 0;
+			return new Response(new ReadableStream({
+				async pull(c) {
+					try {
+						var data = await jobs[at];
+						jobs[at++] = null; start();
+						c.enqueue(data);
+						if (at === count) {
+							c.close();
+							for (var i = 0; store && i < count; i++) store.delete(url + '?8mb=' + i);
+						}
+					} catch (e) { c.error(e); }
+				}
+			}, { highWaterMark: 0 }), { status: 200, headers: { 'Content-Length': String(total), 'Content-Type': 'application/octet-stream' } });
+		}
+
+		async function load(msg) {
+			lib = lib || await import(msg.lib);
+			lib.env.allowLocalModels = false;
+			lib.env.fetch = inPieces;
+			var key = msg.model + msg.build.device;
+			if (asr && loaded === key) return;
+			if (asr) { await asr.dispose(); asr = null; }
+			got = 0;
+			asr = await lib.pipeline('automatic-speech-recognition', msg.model, {
+				device: msg.build.device,
+				dtype: msg.build.dtype
+			});
+			loaded = key;
+		}
+
+		// The library assumes English when no language is given, so ask the model itself.
+		async function detect(win) {
+			var gen = asr.model.generation_config;
+			var inputs = await asr.processor(win);
+			var ids = new lib.Tensor('int64', BigInt64Array.from([BigInt(gen.decoder_start_token_id)]), [1, 1]);
+			var res = await asr.model({ input_features: inputs.input_features, decoder_input_ids: ids });
+			var data = res.logits.data, best = 'en', top = -Infinity;
+			for (var token in gen.lang_to_id) {
+				var score = Number(data[gen.lang_to_id[token]]);
+				if (score > top) { top = score; best = token.replace(/[<|>]/g, ''); }
+			}
+			return best;
+		}
+
+		async function run(msg) {
+			await load(msg);
+			if (msg.type === 'load') return postMessage({ type: 'loaded' });
+			// Lift quiet recordings, so soft speech isn't skipped as silence.
+			var top = peak(msg.audio), gain = top > 0.004 && top < 0.5 ? Math.min(12, 0.7 / top) : 1;
+			if (gain > 1) for (var g = 0; g < msg.audio.length; g++) msg.audio[g] *= gain;
+			var audio = msg.audio, lang = msg.language, at = 0, last = '', repeats = 0;
+			postMessage({ type: 'started' });
+			while (at < audio.length) {
+				var win = audio.slice(at, at + WINDOW);
+				var final = at + WINDOW >= audio.length;
+				var step = WINDOW;
+				// Whisper invents words for silence, so skip silent stretches.
+				if (win.length > SR * 0.3 && peak(win) > 0.008) {
+					if (!lang) { lang = await detect(win); postMessage({ type: 'language', code: lang }); }
+					var out = await asr(win, { language: lang, task: msg.task, return_timestamps: true });
+					var chunks = out.chunks && out.chunks.length ? out.chunks : [{ timestamp: [0, null], text: out.text }];
+					var length = win.length / SR;
+					if (!final) {
+						var tail = chunks[chunks.length - 1], end = tail.timestamp[1];
+						if (chunks.length > 1 && (end === null || end >= 29.5) && tail.timestamp[0] > 5) {
+							// The last line was cut by the window: start the next window there.
+							chunks.pop();
+							step = Math.round(tail.timestamp[0] * SR);
+						} else if (end !== null && end > 5 && end < 29.5) {
+							step = Math.round(end * SR);
+						}
+					}
+					var lines = [];
+					chunks.forEach(function (c) {
+						var text = (c.text || '').trim();
+						if (!text || /^\[?_?BLANK_AUDIO/i.test(text)) return;
+						repeats = text === last ? repeats + 1 : 0;
+						last = text;
+						if (repeats > 3) return; // a stuck model repeats itself endlessly
+						var s = Math.min(c.timestamp[0] || 0, length);
+						var e = c.timestamp[1] === null || c.timestamp[1] === undefined ? length : Math.min(c.timestamp[1], length);
+						lines.push({ start: at / SR + s, end: at / SR + Math.max(e, s + 0.2), text: text });
+					});
+					if (lines.length) postMessage({ type: 'lines', lines: lines });
+				}
+				at += step;
+				postMessage({ type: 'position', seconds: Math.min(at, audio.length) / SR });
+			}
+			postMessage({ type: 'finished' });
+		}
+
+		self.onmessage = function (e) {
+			var msg = e.data;
+			queue = queue.then(function () { return run(msg); }).catch(function (err) { postMessage({ type: 'failed', message: String(err && err.message || err) }); });
+		};
+	}
+
+	/* Text helpers -------------------------------------------------------- */
+	function clock(s) {
+		s = Math.max(0, Math.floor(s));
+		var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = ('0' + s % 60).slice(-2);
+		return h ? h + ':' + ('0' + m).slice(-2) + ':' + r : m + ':' + r;
+	}
+	function stamp(s, sep) {
+		var ms = Math.round(s * 1000);
+		var p = function (n, d) { return ('00' + n).slice(-d); };
+		return p(Math.floor(ms / 3600000), 2) + ':' + p(Math.floor(ms / 60000) % 60, 2) + ':' + p(Math.floor(ms / 1000) % 60, 2) + sep + p(ms % 1000, 3);
+	}
+	// Break into rows of about 42 characters; languages without spaces break by character.
+	function rows(text) {
+		var parts = /\s/.test(text) ? text.split(/\s+/) : text.match(/[\s\S]{1,20}/gu) || [], glue = /\s/.test(text) ? ' ' : '', out = [], row = '';
+		parts.forEach(function (w) {
+			if (row && (glue === '' || (row + glue + w).length > 42)) { out.push(row); row = w; } else row = row ? row + glue + w : w;
+		});
+		if (row) out.push(row);
+		return out;
+	}
+	// Two rows per subtitle; long lines are split and share the time by length.
+	function cues(lines) {
+		var out = [];
+		lines.forEach(function (l) {
+			var r = rows(l.text), pairs = [];
+			for (var i = 0; i < r.length; i += 2) pairs.push(r.slice(i, i + 2).join('\n'));
+			var total = pairs.join('').length || 1, t = l.start;
+			pairs.forEach(function (p) {
+				var d = (l.end - l.start) * p.length / total;
+				out.push({ start: t, end: t + d, text: p });
+				t += d;
+			});
+		});
+		return out;
+	}
+	var formats = {
+		txt: function (lines, times) { return lines.map(function (l) { return (times ? '[' + clock(l.start) + '] ' : '') + l.text; }).join('\n') + '\n'; },
+		srt: function (lines) { return cues(lines).map(function (c, i) { return (i + 1) + '\n' + stamp(c.start, ',') + ' --> ' + stamp(c.end, ',') + '\n' + c.text + '\n'; }).join('\n'); },
+		vtt: function (lines) { return 'WEBVTT\n\n' + cues(lines).map(function (c) { return stamp(c.start, '.') + ' --> ' + stamp(c.end, '.') + '\n' + c.text.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '\n'; }).join('\n'); }
+	};
+
+	function toWav(pcm) {
+		var buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf);
+		var str = function (o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+		str(0, 'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+		v.setUint32(24, SR, true); v.setUint32(28, SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, pcm.length * 2, true);
+		for (var i = 0; i < pcm.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i])) * 32767, true);
+		return new Blob([buf], { type: 'audio/wav' });
+	}
+
+	/* Interface ----------------------------------------------------------- */
+	function init(root) {
+		var el = {};
+		root.querySelectorAll('[data-el]').forEach(function (n) { el[n.dataset.el] = n; });
+		var st = { pcm: null, duration: 0, peaks: null, lines: [], done: 0, lang: '', worker: null, url: '', name: '', saved: true, level: [], rec: null, job: 0 };
+		var names;
+		try { names = new Intl.DisplayNames(['en'], { type: 'language' }); } catch (e) { names = null; }
+		var special = { jw: 'Javanese', tl: 'Tagalog', no: 'Norwegian' };
+		var langName = function (c) { return special[c] || (names && names.of(c)) || c; };
+
+		[['Common', COMMON], ['More languages', OTHERS]].forEach(function (g) {
+			var og = document.createElement('optgroup');
+			og.label = g[0];
+			var list = g[1].slice();
+			if (g[1] === OTHERS) list.sort(function (a, b) { return langName(a).localeCompare(langName(b)); });
+			list.forEach(function (c) { og.appendChild(new Option(langName(c), c)); });
+			el.lang.appendChild(og);
+		});
+		
+
+		var radio = function (m) { return root.querySelector('[name="zh-stt-model"][value="' + m + '"]'); };
+		var picked = function () { return root.querySelector('[name="zh-stt-model"]:checked').value; };
+		// Turbo was never trained to translate, so Careful does that job.
+		var model = function () { return el.task.value === 'translate' && picked() === 'turbo' ? 'small' : picked(); };
+		var gpu = false, phone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+		var build = function (m) { return (gpu && MODELS[m].gpu) || MODELS[m].cpu; };
+		var mbOf = function (m) { return Math.round((build(m).size + ENGINE) / 10) * 10; };
+		function offer() {
+			root.querySelectorAll('[data-size]').forEach(function (n) {
+				var m = n.dataset.size, b = build(m);
+				n.textContent = b ? 'about ' + mbOf(m) + ' MB, once' : phone ? 'needs a computer' : 'needs a recent graphics card';
+				radio(m).disabled = !b;
+			});
+			if (radio(picked()).disabled) radio('small').checked = true;
+		}
+		var ready = (async function () {
+			try {
+				var a = !phone && navigator.gpu && await navigator.gpu.requestAdapter();
+				gpu = !!(a && a.features.has('shader-f16'));
+			} catch (e) { gpu = false; }
+			var saved = null;
+			try { saved = localStorage.getItem('zh-stt-model'); } catch (e) { /* private mode */ }
+			radio(MODELS[saved] ? saved : gpu ? 'turbo' : 'base').checked = true;
+			offer(); langHint();
+		})();
+		var state = function (s) { if (s) { root.dataset.state = s; draw(); } return root.dataset.state; };
+		var fail = function (msg) { el.error.textContent = msg; el.error.hidden = !msg; };
+
+		function langHint() {
+			var weak = { ur: 1, hi: 1, ar: 1, bn: 1, pa: 1, sd: 1, ps: 1, fa: 1 }, c = el.lang.value, msg = '';
+			if (!c) msg = 'It works out the language from the first 30 seconds. Urdu can be mistaken for Hindi, so it is safer to pick Urdu yourself.';
+			else if (weak[c] && picked() !== 'turbo') msg = 'For ' + langName(c) + ', choose ' + (gpu ? 'Best' : 'Careful') + ' below. It makes far fewer mistakes.';
+			if (el.task.value === 'translate') msg = (picked() === 'turbo' ? 'Best can\'t translate, so Careful will do this one. ' : '') + 'Translations are rough' + (weak[c] ? ', and often wrong from ' + langName(c) : '') + '. Use them to get the gist.';
+			el.langhint.textContent = msg;
+			el.langhint.hidden = !msg || /working|done|recording/.test(state());
+		}
+
+		async function goNote() {
+			var m = MODELS[model()], b = build(model()), cached = false;
+			try {
+				var c = await caches.open('transformers-cache');
+				cached = !!(await c.match('https://huggingface.co/' + m.id + '/resolve/main/onnx/decoder_model_merged' + b.file + '.onnx'));
+			} catch (e) { /* no cache access: treat as a first visit */ }
+			st.cached = cached;
+			el.gonote.textContent = cached
+				? 'The model is already saved in this browser. Your audio stays on this device.'
+				: 'Downloads the model once (about ' + mbOf(model()) + ' MB), then keeps it in this browser. Your audio stays on this device.';
+		}
+
+		/* Dropdowns. The hidden selects hold the value; this draws the button and the list. */
+		function dropdown(box) {
+			var select = box.querySelector('select'), btn = box.querySelector('button'), big = select.options.length > 8;
+			var id = 'zh-stt-' + box.dataset.pick, menu = document.createElement('div'), list = document.createElement('div'), find = null, at = -1, shown = [], shut = false;
+			var tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+			var notes = { transcribe: 'Written the way it was spoken', translate: 'Written down, then translated' };
+			var isOpen = function () { return menu.matches(':popover-open'); };
+			menu.className = 'zh-stt__menu';
+			menu.setAttribute('popover', 'auto');
+			if (big) {
+				menu.innerHTML = '<div class="zh-stt__find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search languages" aria-label="Search languages"></div>';
+				find = menu.querySelector('input');
+				find.setAttribute('aria-controls', id);
+			}
+			list.className = 'zh-stt__options'; list.id = id; list.tabIndex = -1;
+			list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', btn.getAttribute('aria-label'));
+			menu.appendChild(list); root.appendChild(menu);
+			var keys = find || list;
+
+			var native = function (c) { try { var n = new Intl.DisplayNames([c], { type: 'language' }).of(c); return n === c ? '' : n; } catch (e) { return ''; } };
+			var items = Array.prototype.map.call(select.options, function (o, i) {
+				var n = document.createElement('div'), own = big && o.value ? native(o.value) : '', t = document.createElement('span');
+				if (own.toLowerCase() === o.text.toLowerCase()) own = '';
+				n.className = 'zh-stt__option'; n.id = id + '-' + i; n.setAttribute('role', 'option');
+				t.textContent = big && !o.value ? 'Any language' : o.text.charAt(0).toUpperCase() + o.text.slice(1);
+				var note = big ? (o.value ? '' : 'Detects it for you') : notes[o.value];
+				if (note) { var s = document.createElement('small'); s.textContent = note; t.appendChild(s); }
+				n.appendChild(t);
+				if (own) { var b = document.createElement('bdi'); b.textContent = own; b.lang = o.value; n.appendChild(b); }
+				n.insertAdjacentHTML('beforeend', tick);
+				var it = { node: n, value: o.value, group: o.parentNode.label || '', words: (o.text + ' ' + own).toLowerCase() };
+				n.addEventListener('mousemove', function () { mark(shown.indexOf(it), true); });
+				n.addEventListener('click', function () { choose(it); });
+				return it;
+			});
+			function fill() {
+				var word = find ? find.value.trim().toLowerCase() : '', last = '';
+				list.textContent = '';
+				shown = items.filter(function (it) { return !word || it.words.indexOf(word) > -1; });
+				// Names that start with the search come first: "ur" should give Urdu, not Burmese.
+				if (word) shown.sort(function (a, b) { return (b.words.indexOf(word) === 0) - (a.words.indexOf(word) === 0); });
+				shown.forEach(function (it) {
+					if (it.group !== last && !word) { var g = document.createElement('div'); g.className = 'zh-stt__group'; g.setAttribute('role', 'presentation'); g.textContent = it.group; list.appendChild(g); }
+					last = it.group;
+					it.node.setAttribute('aria-selected', String(it.value === select.value));
+					list.appendChild(it.node);
+				});
+				if (!shown.length) { var p = document.createElement('p'); p.className = 'zh-stt__none'; p.textContent = 'No language called that. Try its English name.'; list.appendChild(p); }
+				mark(word ? 0 : Math.max(0, shown.findIndex(function (it) { return it.value === select.value; })));
+			}
+			function mark(i, quiet) {
+				items.forEach(function (it) { it.node.classList.remove('is-at'); });
+				at = shown[i] ? i : -1;
+				if (at < 0) return keys.removeAttribute('aria-activedescendant');
+				shown[at].node.classList.add('is-at');
+				keys.setAttribute('aria-activedescendant', shown[at].node.id);
+				if (!quiet) {
+					var n = shown[at].node, top = n.offsetTop - list.offsetTop;
+					if (top < list.scrollTop) list.scrollTop = at ? top : 0;
+					else if (top + n.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top + n.offsetHeight - list.clientHeight;
+				}
+			}
+			function label() { btn.firstElementChild.textContent = select.selectedOptions[0].text; }
+			function choose(it) {
+				select.value = it.value; label();
+				menu.hidePopover(); btn.focus({ preventScroll: true });
+				select.dispatchEvent(new Event('change'));
+			}
+			function place() {
+				var b = btn.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight, wide = document.documentElement.clientWidth;
+				var below = window.innerHeight - b.bottom, up = below < h + 16 && b.top > below;
+				menu.style.left = Math.max(16, Math.min(b.left - 8, wide - w - 16)) + window.scrollX + 'px';
+				menu.style.top = (up ? b.top - h - 10 : b.bottom + 10) + window.scrollY + 'px';
+			}
+			// Pressing the button while the list is open closes it before the click arrives; don't reopen it then.
+			btn.addEventListener('pointerdown', function () { shut = isOpen(); });
+			btn.addEventListener('click', function (e) {
+				var was = shut && e.detail > 0; shut = false;
+				if (was || isOpen()) { if (isOpen()) menu.hidePopover(); return; }
+				if (find) find.value = '';
+				menu.showPopover(); fill(); place();
+				// On touch screens, keep the keyboard closed until the search box is tapped.
+				(window.matchMedia('(pointer: coarse)').matches ? list : keys).focus({ preventScroll: true });
+				mark(at);
+			});
+			menu.addEventListener('toggle', function (e) { btn.setAttribute('aria-expanded', String(e.newState === 'open')); });
+			menu.addEventListener('keydown', function (e) {
+				var n = shown.length, to = { ArrowDown: at + 1 >= n ? 0 : at + 1, ArrowUp: at <= 0 ? n - 1 : at - 1, PageDown: Math.min(n - 1, at + 7), PageUp: Math.max(0, at - 7) }[e.key];
+				if (!find && e.key === 'Home') to = 0;
+				if (!find && e.key === 'End') to = n - 1;
+				if (to !== undefined) { e.preventDefault(); mark(to); }
+				else if (e.key === 'Enter' || (!find && e.key === ' ')) { e.preventDefault(); if (shown[at]) choose(shown[at]); }
+				else if (e.key === 'Tab') menu.hidePopover();
+			});
+			if (find) find.addEventListener('input', fill);
+			window.addEventListener('resize', function () { if (isOpen()) place(); });
+			label();
+		}
+		root.querySelectorAll('[data-pick]').forEach(dropdown);
+
+		/* Wave */
+		var ctx = el.wave.getContext('2d'), css = getComputedStyle(root);
+		var tone = function (n, f) { return css.getPropertyValue(n).trim() || f; };
+		var col = { base: tone('--border-primary', '#DADDD5'), idle: tone('--primary-20', 'rgba(107,78,255,.2)'), done: tone('--primary', '#6B4EFF'), head: tone('--text-title', '#151815') };
+		// A still wave for the empty state, shaped like phrases of speech.
+		var idleBar = function (i, n) {
+			var x = i / n, phrase = Math.pow(Math.abs(Math.sin(x * 9.5 + 0.6)), 0.7), syll = 0.45 + 0.55 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.53));
+			return Math.max(0.03, phrase * syll * 0.8);
+		};
+		function draw() {
+			var w = el.wave.clientWidth, h = el.wave.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+			if (!w || !h) return;
+			if (el.wave.width !== Math.round(w * dpr) || el.wave.height !== Math.round(h * dpr)) { el.wave.width = Math.round(w * dpr); el.wave.height = Math.round(h * dpr); }
+			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+			ctx.clearRect(0, 0, w, h);
+			var gap = w < 600 ? 7 : 9, bar = w < 600 ? 4 : 5, n = Math.floor(w / gap), s = root.dataset.state;
+			var room = s === 'recording' ? h - 90 : h;
+			var put = function (i, v, c) {
+				var bh = Math.max(bar, v * room * 0.94);
+				ctx.fillStyle = c;
+				ctx.beginPath();
+				if (ctx.roundRect) ctx.roundRect(i * gap + (gap - bar) / 2, (room - bh) / 2, bar, bh, bar / 2); else ctx.rect(i * gap + (gap - bar) / 2, (room - bh) / 2, bar, bh);
+				ctx.fill();
+			};
+			var i;
+			if (s === 'idle') { var clear = el.rec.offsetWidth / 2 + 18; for (i = 0; i < n; i++) if (Math.abs(i * gap + gap / 2 - w / 2) > clear) put(i, idleBar(i, n), col.idle); return; }
+			if (s === 'recording') {
+				for (i = 0; i < n; i++) { var k = st.level.length - n + i; put(i, k >= 0 ? st.level[k] : 0, k >= 0 ? (root.classList.contains('is-held') ? col.idle : col.done) : col.base); }
+				return;
+			}
+			if (!st.peaks) return;
+			var read = st.duration ? st.done / st.duration : 0, m = st.peaks.length;
+			for (i = 0; i < n; i++) {
+				var a = Math.floor(i / n * m), b = Math.max(a + 1, Math.floor((i + 1) / n * m)), v = 0;
+				for (var j = a; j < b; j++) v = Math.max(v, st.peaks[j]);
+				put(i, v, i / n < read ? col.done : col.base);
+			}
+			var x = (el.audio.currentTime || 0) / st.duration * w;
+			if (x > 0) { ctx.fillStyle = col.head; ctx.fillRect(Math.min(x, w - 2), 0, 2, h); }
+		}
+		new ResizeObserver(draw).observe(el.wave);
+
+		function peaksOf(pcm) {
+			var n = 1200, size = Math.max(1, Math.floor(pcm.length / n)), out = [], top = 0.0001;
+			for (var i = 0; i < n; i++) {
+				var sum = 0, c = 0;
+				for (var j = i * size; j < Math.min((i + 1) * size, pcm.length); j += 3) { sum += pcm[j] * pcm[j]; c++; }
+				var v = c ? Math.sqrt(sum / c) : 0;
+				out.push(v); if (v > top) top = v;
+			}
+			return out.map(function (v) { return Math.pow(v / top, 0.7); });
+		}
+
+		/* Getting audio in */
+		async function decode(blob) {
+			var Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+			var buf = await new Ctx(1, SR, SR).decodeAudioData(await blob.arrayBuffer());
+			if (buf.numberOfChannels === 1) return buf.getChannelData(0);
+			var l = buf.getChannelData(0), r = buf.getChannelData(1), out = new Float32Array(l.length);
+			for (var i = 0; i < l.length; i++) out[i] = (l[i] + r[i]) / 2;
+			return out;
+		}
+		async function take(blob, name, recorded) {
+			fail('');
+			if (blob.size > MAX_BYTES) return fail('That file is larger than 500 MB. Export just the audio, for example as MP3, and try again.');
+			var job = ++st.job, pcm;
+			el.name.textContent = 'Opening ' + name;
+			try { pcm = await decode(blob); } catch (e) {
+				if (job !== st.job) return;
+				state('idle');
+				return fail('This browser can\'t read the sound in ' + name + '. Convert it to MP3, WAV or M4A and try again.');
+			}
+			if (job !== st.job) return;
+			var seconds = pcm.length / SR;
+			if (seconds > MAX_SECONDS + 5) { state('idle'); return fail('That recording is ' + clock(seconds) + ' long. The limit is 30 minutes, so split it into parts first.'); }
+			if (seconds < 0.4) { state('idle'); return fail('That recording is too short to transcribe.'); }
+			clearText();
+			st.pcm = pcm; st.duration = seconds; st.peaks = peaksOf(pcm); st.done = 0; st.name = name;
+			if (st.url) URL.revokeObjectURL(st.url);
+			st.url = URL.createObjectURL(recorded ? toWav(pcm) : blob);
+			el.audio.src = st.url;
+			el.name.textContent = name;
+			el.time.textContent = clock(seconds);
+			el.seek.hidden = false; el.seek.value = 0;
+			state('ready'); langHint();
+			await ready; await goNote();
+			// Start by itself only when the model is already saved. A first download always needs a click.
+			if (job === st.job && st.cached) go();
+		}
+		function reset() {
+			if (st.lines.length && !st.saved && !window.confirm('Leave this transcript? It hasn\'t been copied or downloaded.')) return;
+			st.job++;
+			if (state() === 'working') stopWorker();
+			el.audio.pause(); el.audio.removeAttribute('src');
+			if (st.url) URL.revokeObjectURL(st.url);
+			st.url = ''; st.pcm = null; st.peaks = null; st.done = 0; el.file.value = ''; el.seek.hidden = true;
+			clearText(); fail(''); state('idle'); langHint(); el.rec.focus({ preventScroll: true });
+		}
+
+		async function startRecording() {
+			fail('');
+			if (!navigator.mediaDevices || !window.MediaRecorder) return fail('This browser can\'t record sound. Choose a file instead.');
+			var stream;
+			try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, noiseSuppression: false, echoCancellation: false, autoGainControl: true } }); } catch (e) {
+				return fail(e.name === 'NotFoundError' ? 'No microphone found. Plug one in, or choose a file instead.' : 'The microphone is blocked. Allow it in your browser\'s site settings, then press Record again.');
+			}
+			var ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(), data = new Float32Array(1024), parts = [], mr = new MediaRecorder(stream, { audioBitsPerSecond: 128000 }), spoken = 0, last = Date.now();
+			an.fftSize = 1024;
+			ac.createMediaStreamSource(stream).connect(an);
+			st.level = [];
+			mr.ondataavailable = function (e) { if (e.data.size) parts.push(e.data); };
+			mr.onstop = function () {
+				clearInterval(timer);
+				stream.getTracks().forEach(function (t) { t.stop(); });
+				ac.close(); st.rec = null; held(false); el.reclabel.textContent = 'Record';
+				take(new Blob(parts, { type: mr.mimeType }), 'Your recording', true);
+			};
+			var timer = setInterval(function () {
+				var now = Date.now(), gone = now - last;
+				last = now;
+				if (mr.state !== 'recording') return;
+				spoken += gone;
+				an.getFloatTimeDomainData(data);
+				var sum = 0;
+				for (var i = 0; i < data.length; i++) sum += data[i] * data[i];
+				st.level.push(Math.min(1, Math.pow(Math.sqrt(sum / data.length) * 5, 0.7)));
+				if (st.level.length > 600) st.level.shift();
+				var s = spoken / 1000;
+				el.clock.textContent = clock(s);
+				draw();
+				if (s >= MAX_SECONDS) mr.stop();
+			}, 70);
+			st.rec = mr;
+			mr.start(1000);
+			el.clock.textContent = '0:00';
+			el.reclabel.textContent = 'Stop';
+			held(false);
+			state('recording'); langHint();
+			// Fetch the model while the person talks, so there is less to wait for.
+			await ready;
+			await goNote();
+			if (st.cached) send({ type: 'load' });
+		}
+
+		function held(on) {
+			root.classList.toggle('is-held', on);
+			el.holdlabel.textContent = on ? 'Resume' : 'Pause';
+			el.recnote.textContent = on ? 'Paused. Press Resume to carry on, or Stop to finish.' : 'Recording. Press Stop when you\'re done.';
+			draw();
+		}
+
+		/* Transcribing */
+		function stopWorker() { if (st.worker) { st.worker.terminate(); st.worker = null; } }
+		function send(msg) {
+			if (!st.worker) {
+				var src = '(' + workerMain.toString() + ')()';
+				st.worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), { type: 'module' });
+				st.worker.onmessage = heard;
+				st.worker.onerror = function (e) { if (e.preventDefault) e.preventDefault(); broke(''); };
+			}
+			msg.lib = LIB; msg.model = MODELS[model()].id; msg.build = build(model());
+			st.worker.postMessage(msg);
+		}
+		function meter(part) { el.meterwrap.hidden = part === null; el.meter.style.width = (part || 0) * 100 + '%'; }
+		function summary() {
+			var words = st.lines.reduce(function (n, l) { return n + (l.text.match(/\S+/g) || []).length; }, 0);
+			var label = st.lang && el.task.value !== 'translate' ? langName(st.lang) + ', ' : '';
+			el.summary.textContent = label + words.toLocaleString('en') + (words === 1 ? ' word' : ' words');
+		}
+		function go() {
+			if (typeof WebAssembly !== 'object' || !window.Worker) return fail('This browser is too old to run the model. Try a current Chrome, Edge, Firefox or Safari.');
+			fail(''); clearText();
+			st.lang = el.lang.value; st.done = 0; st.began = 0;
+			state('working'); langHint();
+			el.status.textContent = 'Getting the model ready';
+			meter(null);
+			send({ type: 'run', language: st.lang || null, task: el.task.value, audio: st.pcm });
+		}
+		function heard(e) {
+			var d = e.data;
+			if (d.type === 'failed') return broke(d.message);
+			if (d.type === 'download') {
+				var size = build(model()).size, mb = Math.min(d.mb, size), text = 'Downloading the model, ' + Math.round(mb) + ' of ' + size + ' MB';
+				el.recnote.textContent = text + '. Keep talking.';
+				el.status.textContent = text;
+				return meter(mb / size);
+			}
+			if (d.type === 'loaded') { el.recnote.textContent = 'The model is ready. Press Stop and it starts writing.'; return; }
+			if (state() !== 'working') return;
+			if (d.type === 'started') {
+				st.began = Date.now(); meter(null);
+				el.status.textContent = st.duration > 30 ? 'Listening to the first 30 seconds' : 'Listening to the recording';
+			} else if (d.type === 'language') {
+				st.lang = d.code;
+			} else if (d.type === 'lines') {
+				d.lines.forEach(addLine); summary();
+			} else if (d.type === 'position') {
+				st.done = d.seconds; draw();
+				var left = (Date.now() - st.began) / d.seconds * (st.duration - d.seconds) / 1000;
+				el.status.textContent = 'Transcribed ' + clock(d.seconds) + ' of ' + clock(st.duration) + (left > 5 ? ', about ' + (left > 90 ? Math.round(left / 60) + ' minutes' : Math.ceil(left / 5) * 5 + ' seconds') + ' left' : '');
+			} else if (d.type === 'finished') {
+				st.done = st.duration; state('done');
+				if (!st.lines.length) { state('ready'); fail('No speech found. Check that the recording isn\'t silent, or pick the language yourself and try again.'); }
+			}
+		}
+		function broke(message) {
+			var working = state() === 'working', offline = !message || /fetch|network|import/i.test(message);
+			stopWorker();
+			if (window.console) console.warn('Audio to text:', message);
+			if (!offline && gpu) {
+				// The graphics card couldn't run it: fall back to the processor.
+				gpu = false; offer();
+				if (working) { go(); fail('Your graphics card couldn\'t run that model, so it\'s using a slower one on the processor.'); }
+				return;
+			}
+			if (!working) return;
+			state(st.lines.length ? 'done' : 'ready');
+			fail(offline ? 'The model didn\'t download. Check your connection and press Transcribe again; finished parts are kept.' : 'The model stopped part-way, usually because the device ran out of memory. Close other tabs or pick a smaller model.');
+		}
+		function cancel() { stopWorker(); state(st.lines.length ? 'done' : 'ready'); }
+
+		/* Transcript */
+		function clearText() { st.lines = []; st.saved = true; el.lines.textContent = ''; el.textwrap.hidden = true; st.now = null; }
+		function addLine(l) {
+			var li = document.createElement('li'), b = document.createElement('button'), p = document.createElement('div');
+			li.className = 'zh-stt__line';
+			b.type = 'button'; b.className = 'zh-stt__at'; b.textContent = clock(l.start); b.setAttribute('aria-label', 'Play from ' + clock(l.start));
+			p.className = 'zh-stt__words'; p.dir = 'auto'; p.lang = el.task.value === 'translate' ? 'en' : st.lang || '';
+			p.contentEditable = 'true'; p.spellcheck = false; p.setAttribute('role', 'textbox'); p.setAttribute('aria-label', 'Line at ' + clock(l.start));
+			p.textContent = l.text;
+			b.addEventListener('click', function () { el.audio.currentTime = l.start; el.audio.play(); });
+			p.addEventListener('focus', function () { if (p.querySelector('mark')) p.textContent = l.text; });
+			p.addEventListener('input', function () { l.text = p.textContent.replace(/\s+/g, ' ').trim(); st.saved = false; summary(); });
+			p.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); p.blur(); } });
+			p.addEventListener('paste', function (e) { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain').replace(/\s+/g, ' ')); });
+			li.append(b, p); el.lines.appendChild(li);
+			l.node = p; st.lines.push(l); st.saved = false; el.textwrap.hidden = false;
+		}
+		function follow() {
+			var t = el.audio.currentTime;
+			el.seek.value = t / st.duration * 1000;
+			el.seek.setAttribute('aria-valuetext', clock(t) + ' of ' + clock(st.duration));
+			el.time.textContent = t > 0 ? clock(t) + ' of ' + clock(st.duration) : clock(st.duration);
+			var now = t > 0 ? st.lines.find(function (l) { return t >= l.start - 0.05 && t < l.end; }) || null : null;
+			if (now !== st.now) {
+				if (st.now && st.now.node !== document.activeElement) st.now.node.textContent = st.now.text;
+				if (now && now.node !== document.activeElement) { var k = document.createElement('mark'); k.textContent = now.text; now.node.replaceChildren(k); }
+				st.now = now;
+			}
+			draw();
+		}
+		function output(kind) { st.saved = true; return formats[kind](st.lines.filter(function (l) { return l.text; }), kind === 'txt' && el.times.checked); }
+
+		/* Events */
+		el.rec.addEventListener('click', function () { if (st.rec) st.rec.stop(); else startRecording(); });
+		el.hold.addEventListener('click', function () {
+			if (!st.rec) return;
+			if (st.rec.state === 'paused') { st.rec.resume(); held(false); } else { st.rec.pause(); held(true); }
+		});
+		el.choose.addEventListener('click', function () { el.file.click(); });
+		el.file.addEventListener('change', function () { if (el.file.files[0]) take(el.file.files[0], el.file.files[0].name); });
+		el.reset.addEventListener('click', reset);
+		el.again.addEventListener('click', function () { state('ready'); langHint(); goNote(); el.go.focus(); });
+		el.go.addEventListener('click', function () {
+			if (st.lines.length && !st.saved && !window.confirm('Transcribe again? This replaces the text below, which hasn\'t been copied or downloaded.')) return;
+			go();
+		});
+		el.cancel.addEventListener('click', cancel);
+		el.lang.addEventListener('change', langHint);
+		el.task.addEventListener('change', function () { langHint(); goNote(); });
+		root.querySelectorAll('[name="zh-stt-model"]').forEach(function (r) { r.addEventListener('change', function () { try { localStorage.setItem('zh-stt-model', r.value); } catch (e) { /* private mode */ } langHint(); goNote(); }); });
+		el.play.addEventListener('click', function () { if (el.audio.paused) el.audio.play(); else el.audio.pause(); });
+		el.seek.addEventListener('input', function () { el.audio.currentTime = el.seek.value / 1000 * st.duration; follow(); });
+		var frame;
+		var loop = function () { follow(); frame = requestAnimationFrame(loop); };
+		el.audio.addEventListener('play', function () { root.classList.add('is-playing'); el.play.setAttribute('aria-label', 'Pause'); cancelAnimationFrame(frame); loop(); });
+		el.audio.addEventListener('pause', function () { root.classList.remove('is-playing'); el.play.setAttribute('aria-label', 'Play'); cancelAnimationFrame(frame); });
+		el.audio.addEventListener('seeked', function () { if (st.peaks) follow(); });
+		el.times.addEventListener('change', function () { el.textwrap.classList.toggle('no-times', !el.times.checked); });
+		el.copy.addEventListener('click', async function () {
+			var text = output('txt'), ok = true;
+			try { await navigator.clipboard.writeText(text); } catch (e) { ok = false; st.saved = false; }
+			el.copy.textContent = ok ? 'Copied' : 'Copy blocked, use .txt';
+			setTimeout(function () { el.copy.textContent = 'Copy text'; }, 1800);
+		});
+		root.querySelectorAll('[data-dl]').forEach(function (b) {
+			b.addEventListener('click', function () {
+				var a = document.createElement('a'), url = URL.createObjectURL(new Blob([output(b.dataset.dl)], { type: 'text/plain;charset=utf-8' }));
+				a.href = url; a.download = (st.name.replace(/\.[^.]+$/, '') || 'transcript') + '.' + b.dataset.dl; a.click();
+				setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+			});
+		});
+		var depth = 0;
+		var canDrop = function (e) { return /idle|ready|done/.test(state()) && e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') > -1; };
+		root.addEventListener('dragenter', function (e) { if (canDrop(e)) { e.preventDefault(); depth++; root.classList.add('is-over'); } });
+		root.addEventListener('dragover', function (e) { if (canDrop(e)) e.preventDefault(); });
+		root.addEventListener('dragleave', function () { depth = Math.max(0, depth - 1); if (!depth) root.classList.remove('is-over'); });
+		root.addEventListener('drop', function (e) {
+			depth = 0; root.classList.remove('is-over');
+			if (!canDrop(e) || !e.dataTransfer.files[0]) return;
+			e.preventDefault();
+			if (st.lines.length && !st.saved && !window.confirm('Replace this transcript? It hasn\'t been copied or downloaded.')) return;
+			take(e.dataTransfer.files[0], e.dataTransfer.files[0].name);
+		});
+		window.addEventListener('beforeunload', function (e) { if (st.lines.length && !st.saved) e.preventDefault(); });
+
+		langHint(); draw();
+	}
+
+	function boot() { document.querySelectorAll('[data-zh-stt]').forEach(function (r) { if (!r.dataset.ready) { r.dataset.ready = '1'; init(r); } }); }
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+</body>
+</html>

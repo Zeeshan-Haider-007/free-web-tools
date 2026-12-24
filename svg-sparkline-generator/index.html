@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SVG sparkline generator</title>
+<meta name="description" content="Turn a list of numbers into a tiny trend chart, as SVG or CSS. Runs in your browser, nothing is sent anywhere.">
+<style>
+html { font-size: 62.5%; }
+body { margin: 0; background: #F5F3EE; color: #5C605A; font: 1.6rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 120rem; margin: 0 auto; padding: 3.2rem 1.6rem 4.8rem; }
+h1 { margin: 0 0 .6rem; font-size: 3.2rem; line-height: 1.15; letter-spacing: -.03em; color: #151815; }
+.lead { max-width: 64ch; margin: 0 0 2.8rem; }
+footer { margin-top: 3.2rem; font-size: 1.4rem; }
+footer a { color: #4A2ED6; }
+/* ZH Tools — uses the site's design tokens (1rem = 10px). */
+.zh-tool {
+	--zt-radius: var(--radius-xl, 2.4rem);
+	--zt-field-radius: var(--radius-m, 1.2rem);
+	--zt-gap: var(--space-l, 2.4rem);
+	font-family: var(--font-body, Inter, system-ui, sans-serif);
+	color: var(--text-body, #5C605A);
+	font-size: var(--text-m, 1.6rem);
+	line-height: 1.5;
+}
+.zh-tool *,
+.zh-tool *::before,
+.zh-tool *::after { box-sizing: border-box; }
+
+.zh-tool__grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+	gap: var(--zt-gap);
+	align-items: start;
+}
+@media (max-width: 991px) {
+	.zh-tool__grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.zh-tool__panel {
+	background: var(--bg-surface, #fff);
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: var(--zt-radius);
+	padding: clamp(2rem, 3vw, 3.6rem);
+	box-shadow: var(--shadow-s, 0 1.2rem 3.2rem rgba(14, 17, 16, .08));
+	display: flex;
+	flex-direction: column;
+	gap: var(--zt-gap);
+	min-width: 0;
+}
+.zh-tool__panel--result {
+	position: sticky;
+	top: calc(var(--header-height, 7.6rem) + 2rem);
+	background: var(--quaternary, #0E1110);
+	border-color: var(--border-dark, #303631);
+	color: var(--light-80, rgba(255, 255, 255, .8));
+	box-shadow: var(--shadow-m, 0 2.4rem 6.4rem -2.4rem rgba(14, 17, 16, .2));
+	background-image: radial-gradient(circle at 90% 0%, var(--primary-40, rgba(107, 78, 255, .4)), transparent 45%);
+}
+@media (max-width: 991px) {
+	.zh-tool__panel--result { position: static; }
+}
+
+/* Form ------------------------------------------------------------------ */
+.zh-tool__group {
+	border: 0;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-m, 1.6rem);
+	min-width: 0;
+}
+.zh-tool__legend {
+	padding: 0;
+	margin-bottom: var(--space-s, 1.2rem);
+	font-size: var(--text-xs, 1.2rem);
+	font-weight: 800;
+	letter-spacing: .12em;
+	text-transform: uppercase;
+	color: var(--primary, #6B4EFF);
+}
+.zh-tool__row {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--space-m, 1.6rem);
+}
+.zh-tool__row--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 560px) {
+	.zh-tool__row,
+	.zh-tool__row--3 { grid-template-columns: minmax(0, 1fr); }
+}
+.zh-tool__field { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.zh-tool__field[hidden] { display: none; }
+.zh-tool__label {
+	font-size: var(--text-s, 1.4rem);
+	font-weight: 700;
+	color: var(--text-title, #151815);
+}
+.zh-tool__input-wrap {
+	display: flex;
+	align-items: center;
+	background: var(--bg-body, #F5F3EE);
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: var(--zt-field-radius);
+	transition: border-color var(--transition-fast, .15s) var(--ease-standard, ease), box-shadow var(--transition-fast, .15s) var(--ease-standard, ease);
+}
+.zh-tool__input-wrap:focus-within {
+	border-color: var(--primary, #6B4EFF);
+	box-shadow: 0 0 0 .4rem var(--primary-10, rgba(107, 78, 255, .1));
+}
+.zh-tool__affix {
+	padding-inline: 1.4rem 0;
+	font-weight: 700;
+	color: var(--text-muted, #777B74);
+}
+.zh-tool__affix:last-child { padding-inline: 0 1.4rem; }
+.zh-tool__input {
+	flex: 1;
+	min-width: 0;
+	width: 100%;
+	height: 4.8rem;
+	padding-inline: 1.4rem;
+	border: 0;
+	background: transparent;
+	font: inherit;
+	font-weight: 600;
+	color: var(--text-title, #151815);
+	outline: none;
+	-moz-appearance: textfield;
+}
+.zh-tool__input::-webkit-outer-spin-button,
+.zh-tool__input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.zh-tool__affix + .zh-tool__input { padding-inline-start: .6rem; }
+select.zh-tool__input { cursor: pointer; padding-inline-end: 1rem; }
+.zh-tool__hint {
+	margin: 0;
+	font-size: var(--text-xs, 1.2rem);
+	line-height: 1.45;
+	color: var(--text-muted, #777B74);
+}
+.zh-tool__checks { display: flex; flex-direction: column; gap: var(--space-s, 1.2rem); }
+.zh-tool__check {
+	display: flex;
+	gap: 1.2rem;
+	align-items: flex-start;
+	padding: 1.4rem;
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: var(--zt-field-radius);
+	cursor: pointer;
+	transition: border-color var(--transition-fast, .15s);
+}
+.zh-tool__check:hover { border-color: var(--primary, #6B4EFF); }
+.zh-tool__check input {
+	flex: none;
+	width: 2rem;
+	height: 2rem;
+	margin: .2rem 0 0;
+	accent-color: var(--primary, #6B4EFF);
+}
+.zh-tool__check span { display: flex; flex-direction: column; gap: .2rem; font-size: var(--text-s, 1.4rem); }
+.zh-tool__check strong { color: var(--text-title, #151815); }
+
+/* Results ---------------------------------------------------------------- */
+.zh-tool__result-label {
+	margin: 0;
+	font-size: var(--text-xs, 1.2rem);
+	font-weight: 800;
+	letter-spacing: .12em;
+	text-transform: uppercase;
+	color: var(--secondary, #D9FF5C);
+}
+.zh-tool__note {
+	margin: 0;
+	font-size: var(--text-xs, 1.2rem);
+	color: var(--light-60, rgba(255, 255, 255, .6));
+}
+.zh-tool > noscript .zh-tool__note,
+.zh-tool__error { color: #FF9B8F; margin: 0; font-size: var(--text-s, 1.4rem); }
+
+/* Code output ------------------------------------------------------------ */
+.zh-tool__code-wrap { position: relative; }
+.zh-tool__code {
+	margin: 0;
+	padding: 1.8rem 9rem 1.8rem 1.8rem;
+	border-radius: var(--zt-field-radius);
+	background: var(--light-10, rgba(255, 255, 255, .08));
+	border: 0.1rem solid var(--light-10, rgba(255, 255, 255, .1));
+	white-space: pre-wrap;
+	word-break: break-word;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: var(--text-s, 1.4rem);
+	line-height: 1.6;
+	color: var(--secondary, #D9FF5C);
+}
+.zh-tool__copy {
+	position: absolute;
+	top: 1rem;
+	right: 1rem;
+	padding: .8rem 1.4rem;
+	border: 0;
+	border-radius: var(--radius-full, 999px);
+	background: var(--secondary, #D9FF5C);
+	color: var(--quaternary, #0E1110);
+	font: inherit;
+	font-size: var(--text-xs, 1.2rem);
+	font-weight: 800;
+	cursor: pointer;
+	transition: transform var(--transition-fast, .15s), background var(--transition-fast, .15s);
+}
+.zh-tool__copy:hover { transform: translateY(-.1rem); background: var(--light, #fff); }
+.zh-tool__copy.is-done { background: var(--light, #fff); }
+
+/* clamp() preview -------------------------------------------------------- */
+
+/* clip-path ------------------------------------------------------------- */
+
+.zh-tool :focus-visible { outline: .3rem solid var(--secondary, #D9FF5C); outline-offset: .2rem; }
+.zh-tool__panel:not(.zh-tool__panel--result) :focus-visible { outline-color: var(--primary, #6B4EFF); }
+.zh-tool__input:focus-visible { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+	.zh-tool *,
+	.zh-tool *::before,
+	.zh-tool *::after { transition: none !important; }
+}
+
+/* Tool cards (Bricks class portfolio-tool-card__badge): monospace stack set here because the
+   Bricks typography control wraps a font stack in quotes. */
+
+/* px to rem --------------------------------------------------------------- */
+.zh-tool__textarea {
+	width: 100%;
+	padding: 1.4rem;
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: var(--zt-field-radius);
+	background: var(--bg-body, #F5F3EE);
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: var(--text-s, 1.4rem);
+	line-height: 1.6;
+	color: var(--text-title, #151815);
+	resize: vertical;
+	outline: none;
+}
+.zh-tool__textarea:focus {
+	border-color: var(--primary, #6B4EFF);
+	box-shadow: 0 0 0 .4rem var(--primary-10, rgba(107, 78, 255, .1));
+}
+
+/* Contrast checker -------------------------------------------------------- */
+.zh-tool__input-wrap--color { padding-inline-start: .6rem; }
+.zh-tool__swatch {
+	flex: none;
+	width: 3.6rem;
+	height: 3.6rem;
+	padding: 0;
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: .8rem;
+	background: none;
+	cursor: pointer;
+}
+.zh-tool__swatch::-webkit-color-swatch-wrapper { padding: 0; }
+.zh-tool__swatch::-webkit-color-swatch { border: 0; border-radius: .7rem; }
+.zh-tool__swatch::-moz-color-swatch { border: 0; border-radius: .7rem; }
+
+/* Shared: controls inside the light form panel --------------------------- */
+.zh-tool__panel--result .zh-tool__field .zh-tool__label { color: var(--light, #fff); }
+
+/* box-shadow ------------------------------------------------------------- */
+
+/* gradient --------------------------------------------------------------- */
+
+/* sparkline -------------------------------------------------------------- */
+.zh-tool__spark-preview {
+	display: grid;
+	place-items: center;
+	min-height: 14rem;
+	padding: 2.4rem;
+	border-radius: var(--zt-field-radius);
+	background: var(--bg-body, #F5F3EE);
+	overflow: auto;
+}
+.zh-tool__spark-preview svg { display: block; max-width: 100%; height: auto; }
+.zh-tool__panel--result .zh-tool__code { max-height: 22rem; overflow: auto; }
+.zh-tool--sparkline .zh-tool__code code { white-space: pre-wrap; word-break: break-all; }
+
+/* time zone converter ---------------------------------------------------- */
+</style>
+</head>
+<body>
+<main>
+<h1>SVG sparkline generator</h1>
+<p class="lead">Turn a list of numbers into a tiny trend chart, as SVG or CSS. Runs in your browser, nothing is sent anywhere.</p>
+<div class="zh-tool zh-tool--sparkline" data-zh-tool="sparkline"><div class="zh-tool__grid"><form class="zh-tool__panel" autocomplete="off" onsubmit="return false"><fieldset class="zh-tool__group"><legend class="zh-tool__legend">Your numbers</legend><div class="zh-tool__field"><label class="zh-tool__label" for="zh-sp-data">Values</label><textarea class="zh-tool__input zh-tool__textarea" id="zh-sp-data" rows="3" spellcheck="false" aria-describedby="zh-sp-data-hint">12, 18, 15, 22, 19, 27, 24, 31, 29, 38</textarea><p class="zh-tool__hint" id="zh-sp-data-hint">Separate with commas or spaces. Paste a column from a spreadsheet and it works too.</p></div></fieldset><fieldset class="zh-tool__group"><legend class="zh-tool__legend">Style</legend><div class="zh-tool__row--3 zh-tool__row"><div class="zh-tool__field" data-field="zh-sp-w"><label class="zh-tool__label" for="zh-sp-w">Width</label><div class="zh-tool__input-wrap"><input class="zh-tool__input" id="zh-sp-w" name="zh-sp-w" type="number" inputmode="decimal" value="160" min="20" max="1200" step="any" ><span class="zh-tool__affix" aria-hidden="true">px</span></div></div><div class="zh-tool__field" data-field="zh-sp-h"><label class="zh-tool__label" for="zh-sp-h">Height</label><div class="zh-tool__input-wrap"><input class="zh-tool__input" id="zh-sp-h" name="zh-sp-h" type="number" inputmode="decimal" value="40" min="10" max="400" step="any" ><span class="zh-tool__affix" aria-hidden="true">px</span></div></div><div class="zh-tool__field" data-field="zh-sp-stroke"><label class="zh-tool__label" for="zh-sp-stroke">Line</label><div class="zh-tool__input-wrap"><input class="zh-tool__input" id="zh-sp-stroke" name="zh-sp-stroke" type="number" inputmode="decimal" value="2" min="0.5" max="10" step="0.5" ><span class="zh-tool__affix" aria-hidden="true">px</span></div></div></div><div class="zh-tool__field"><label class="zh-tool__label" for="zh-sp-color-hex">Line color</label><div class="zh-tool__input-wrap zh-tool__input-wrap--color"><input type="color" class="zh-tool__swatch" id="zh-sp-color" value="#6b4eff" aria-label="Line color picker"><input class="zh-tool__input" id="zh-sp-color-hex" type="text" value="#6B4EFF" maxlength="7" spellcheck="false" autocapitalize="off"></div></div><div class="zh-tool__checks"><label class="zh-tool__check"><input type="checkbox" id="zh-sp-fill" name="zh-sp-fill"><span><strong>Fill under the line</strong></span></label><label class="zh-tool__check"><input type="checkbox" id="zh-sp-dot" name="zh-sp-dot"><span><strong>Dot on the last value</strong></span></label></div></fieldset></form><div class="zh-tool__panel zh-tool__panel--result" aria-live="polite"><p class="zh-tool__result-label">Preview</p><div class="zh-tool__spark-preview" data-out="preview"></div><p class="zh-tool__error" data-out="error" hidden></p><div class="zh-tool__field"><label class="zh-tool__label" for="zh-sp-format">Output</label><div class="zh-tool__input-wrap zh-tool__input-wrap--select"><select class="zh-tool__input" id="zh-sp-format" name="zh-sp-format"><option value="svg">Inline SVG</option><option value="css">CSS background (data URI)</option></select></div></div><div class="zh-tool__code-wrap"><pre class="zh-tool__code"><code id="zh-sp-out" data-out="css"></code></pre><button type="button" class="zh-tool__copy" data-copy="zh-sp-out"><span>Copy</span></button></div><p class="zh-tool__note">The SVG carries an aria-label with the first, last, low and high values, so screen readers get the trend too.</p></div></div><noscript><p class="zh-tool__note">This generator needs JavaScript.</p></noscript></div>
+<footer>Made by <a href="https://zeshanhaider.com/">Zeeshan Haider</a>. Hosted version with a guide: <a href="https://zeshanhaider.com/tools/svg-sparkline-generator/">zeshanhaider.com/tools/svg-sparkline-generator/</a></footer>
+</main>
+<script>
+(() => {
+  // <stdin>
+  var num = function(el, fallback) {
+    var v = parseFloat(el && el.value);
+    return isFinite(v) ? v : fallback || 0;
+  };
+  var money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  var $$ = function(root, sel) {
+    return Array.prototype.slice.call(root.querySelectorAll(sel));
+  };
+  var out = function(root, key) {
+    return root.querySelector('[data-out="' + key + '"]');
+  };
+  function initCopy(root) {
+    $$(root, "[data-copy]").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        var target = document.getElementById(btn.getAttribute("data-copy"));
+        if (!target) return;
+        var text = target.textContent;
+        var done = function() {
+          var label = btn.querySelector("span");
+          btn.classList.add("is-done");
+          label.textContent = "Copied";
+          setTimeout(function() {
+            btn.classList.remove("is-done");
+            label.textContent = "Copy";
+          }, 1600);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(done, function() {
+            fallbackCopy(text);
+            done();
+          });
+        } else {
+          fallbackCopy(text);
+          done();
+        }
+      });
+    });
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+    } catch (e) {
+    }
+    document.body.removeChild(ta);
+  }
+  function parseHex(v) {
+    var h = String(v || "").trim().replace(/^#/, "");
+    if (/^[0-9a-f]{3}$/i.test(h)) h = h.split("").map(function(c) {
+      return c + c;
+    }).join("");
+    if (!/^[0-9a-f]{6}$/i.test(h)) return null;
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function toHex(rgb) {
+    return "#" + rgb.map(function(c) {
+      return ("0" + Math.round(Math.max(0, Math.min(255, c))).toString(16)).slice(-2);
+    }).join("").toUpperCase();
+  }
+  function sparkline(values, o) {
+    var pad = Math.max(o.stroke, o.dot ? o.stroke * 2 + 1 : 0);
+    var w = o.width, h = o.height;
+    var min = Math.min.apply(null, values), max = Math.max.apply(null, values);
+    var span = max - min || 1;
+    var pts = values.map(function(v, i) {
+      var x = values.length === 1 ? w / 2 : pad + i * (w - pad * 2) / (values.length - 1);
+      var y = h - pad - (v - min) / span * (h - pad * 2);
+      return [Math.round(x * 100) / 100, Math.round(y * 100) / 100];
+    });
+    var line = pts.map(function(p2, i) {
+      return (i ? "L" : "M") + p2[0] + " " + p2[1];
+    }).join(" ");
+    var label = "Sparkline of " + values.length + " values, from " + values[0] + " to " + values[values.length - 1] + " (low " + min + ", high " + max + ")";
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="' + label + '">';
+    if (o.fill) {
+      var last = pts[pts.length - 1], first = pts[0];
+      svg += '<path d="' + line + " L" + last[0] + " " + (h - pad) + " L" + first[0] + " " + (h - pad) + ' Z" fill="' + o.color + '" fill-opacity="' + o.fillOpacity / 100 + '"/>';
+    }
+    svg += '<path d="' + line + '" fill="none" stroke="' + o.color + '" stroke-width="' + o.stroke + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    if (o.dot) {
+      var p = pts[pts.length - 1];
+      svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + o.stroke * 1.75 + '" fill="' + o.color + '"/>';
+    }
+    return svg + "</svg>";
+  }
+  function initSparkline(root) {
+    var f = function(id) {
+      return document.getElementById(id);
+    };
+    var update = function() {
+      var raw = f("zh-sp-data").value.trim();
+      var values = raw ? raw.split(/[\s,;]+/).filter(Boolean).map(Number).filter(function(n) {
+        return !isNaN(n);
+      }) : [];
+      var err = out(root, "error");
+      if (values.length < 2) {
+        err.hidden = false;
+        err.textContent = "Enter at least two numbers, separated by commas or spaces.";
+        return;
+      }
+      err.hidden = true;
+      var svg = sparkline(values, {
+        width: Math.max(20, Math.min(1200, num(f("zh-sp-w"), 160))),
+        height: Math.max(10, Math.min(400, num(f("zh-sp-h"), 40))),
+        stroke: Math.max(0.5, Math.min(10, num(f("zh-sp-stroke"), 2))),
+        color: (parseHex(f("zh-sp-color-hex").value) ? toHex(parseHex(f("zh-sp-color-hex").value)) : "#6B4EFF").toLowerCase(),
+        fill: f("zh-sp-fill").checked,
+        fillOpacity: 15,
+        dot: f("zh-sp-dot").checked
+      });
+      out(root, "preview").innerHTML = svg;
+      var fmt = f("zh-sp-format").value;
+      out(root, "css").textContent = fmt === "css" ? 'background-image: url("data:image/svg+xml,' + encodeURIComponent(svg).replace(/'/g, "%27") + '");' : svg;
+    };
+    f("zh-sp-color").addEventListener("input", function() {
+      f("zh-sp-color-hex").value = f("zh-sp-color").value.toUpperCase();
+      update();
+    });
+    f("zh-sp-color-hex").addEventListener("input", function() {
+      var c = parseHex(f("zh-sp-color-hex").value);
+      if (c) f("zh-sp-color").value = toHex(c).toLowerCase();
+    });
+    root.addEventListener("input", update);
+    root.addEventListener("change", update);
+    update();
+  }
+  var TZ_LOCAL = (function() {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    } catch (e) {
+      return "UTC";
+    }
+  })();
+  var inits = { "sparkline": initSparkline };
+  function boot() {
+    $$(document, "[data-zh-tool]").forEach(function(root) {
+      if (root.dataset.ready) return;
+      root.dataset.ready = "1";
+      var fn = inits[root.getAttribute("data-zh-tool")];
+      if (fn) fn(root);
+      initCopy(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+</script>
+</body>
+</html>

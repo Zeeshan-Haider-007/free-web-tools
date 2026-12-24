@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eBay fee &amp; profit calculator</title>
+<meta name="description" content="Final value fees, ad fees and your profit per sale on eBay US. Runs in your browser, nothing is sent anywhere.">
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#151815;background:#f5f3ee}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 40px}h1{font-size:1.75rem;margin:0 0 4px}.lead{margin:0 0 20px;color:#555}
+.grid{display:grid;gap:16px}@media(min-width:800px){.grid{grid-template-columns:1.1fr 1fr;align-items:start}}
+.grid>*{min-width:0}.panel{background:#fff;border:1px solid #e2dfd6;border-radius:14px;padding:18px}fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}legend{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6b4eff;margin-bottom:8px}
+.f{margin-bottom:12px}.f[hidden]{display:none}label{font-weight:600;font-size:.9rem;display:block;margin-bottom:4px}.w{display:flex;align-items:center;border:1px solid #cfcabd;border-radius:10px;background:#fff}.w:focus-within{outline:2px solid #6b4eff;outline-offset:1px}
+.a{padding:0 10px;color:#666}input[type=number],select{flex:1;min-width:0;width:100%;text-overflow:ellipsis;border:0;background:transparent;font:inherit;padding:10px;border-radius:10px}input[type=number]:focus,select:focus{outline:none}
+.row{display:grid;gap:12px}@media(min-width:520px){.row{grid-template-columns:1fr 1fr}.row3{grid-template-columns:1fr 1fr 1fr}}
+.hint{font-size:.8rem;color:#666;margin:4px 0 0}.c{display:flex;gap:10px;align-items:flex-start;border:1px solid #e2dfd6;border-radius:10px;padding:10px;margin-bottom:8px;font-weight:400}.c input{margin-top:4px;width:18px;height:18px}.c small{display:block;color:#666;font-size:.8rem}
+.rl{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#666;margin:0}.big{font-size:2.4rem;font-weight:800;margin:0 0 12px}.big.is-negative{color:#b3261e}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.stat{background:#f5f3ee;border-radius:10px;padding:8px}.stat span{display:block;font-size:.75rem;color:#666}.stat strong{font-size:.95rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:7px 0;border-bottom:1px solid #eee;text-align:left;font-weight:400}td{text-align:right;white-space:nowrap}tr.is-strong th,tr.is-strong td{font-weight:700}tr[hidden]{display:none}
+.muted{color:#777;font-size:.8rem}.note{font-size:.8rem;color:#666;margin-top:12px}.err{color:#b3261e;font-weight:600}
+footer{text-align:center;font-size:.85rem;color:#666;padding:0 16px 32px}footer a{color:#6b4eff}
+</style>
+</head>
+<body>
+<main>
+<h1>eBay fee &amp; profit calculator</h1>
+<p class="lead">Final value fees, ad fees and your profit per sale on eBay US. Runs in your browser, nothing is sent anywhere.</p>
+<div class="grid" data-zh-tool="ebay-fees"><form class="panel" autocomplete="off" onsubmit="return false"><fieldset><legend>The sale</legend><div class="f"><label for="zh-eb-cat">Category</label><div class="w"><select id="zh-eb-cat"><option value="most">Most categories (13.6%)</option><option value="media">Books, Movies &amp; TV, Music except vinyl (15.3%)</option><option value="cards">Trading cards, comics, collectible card games (13.25%)</option><option value="coins">Coins &amp; paper money, except bullion (13.25%)</option><option value="bullion">Bullion (13.6%, 7% over $7,500)</option><option value="jewelry">Jewelry &amp; watches, except watch parts (15%, 9% over $5,000)</option><option value="watches">Watches, parts &amp; accessories (tiered 15% / 6.5% / 3%)</option><option value="handbags">Women&#x27;s bags &amp; handbags (15%, 9% over $2,000)</option><option value="sneakers">Athletic shoes (8% from $150, else 13.6%)</option><option value="guitars">Guitars &amp; basses (6.7%)</option><option value="heavy">Heavy equipment, food trucks, printing presses (3%)</option><option value="custom">Custom rate (Store sellers)</option></select></div></div><div class="row"><div class="f" data-field="zh-eb-price"><label for="zh-eb-price">Sold price</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-eb-price" type="number" inputmode="decimal" value="50" min="0" step="any"></div></div><div class="f" data-field="zh-eb-ship"><label for="zh-eb-ship">Shipping charged</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-eb-ship" type="number" inputmode="decimal" value="8" min="0" step="any"></div></div></div><div class="row"><div class="f" data-field="zh-eb-tax"><label for="zh-eb-tax">Buyer&#x27;s sales tax</label><div class="w"><input id="zh-eb-tax" type="number" inputmode="decimal" value="0" min="0" max="20" step="any" aria-describedby="zh-eb-tax-hint"><span class="zh-tool__affix a" aria-hidden="true">%</span></div><p class="hint" id="zh-eb-tax-hint">eBay takes its fee on tax too. Add the buyer&#x27;s state rate for an exact figure.</p></div><div class="f" data-field="zh-eb-rate"><label for="zh-eb-rate">Your fee rate</label><div class="w"><input id="zh-eb-rate" type="number" inputmode="decimal" value="12.7" min="0" max="30" step="any" aria-describedby="zh-eb-rate-hint"><span class="zh-tool__affix a" aria-hidden="true">%</span></div><p class="hint" id="zh-eb-rate-hint">Used with &quot;Custom rate&quot;. Find it under your Store plan&#x27;s fees.</p></div></div></fieldset><fieldset><legend>Your costs</legend><div class="row row3"><div class="f" data-field="zh-eb-cost"><label for="zh-eb-cost">Item cost</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-eb-cost" type="number" inputmode="decimal" value="15" min="0" step="any"></div></div><div class="f" data-field="zh-eb-label"><label for="zh-eb-label">Postage you pay</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-eb-label" type="number" inputmode="decimal" value="7" min="0" step="any"></div></div><div class="f" data-field="zh-eb-other"><label for="zh-eb-other">Other costs</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-eb-other" type="number" inputmode="decimal" value="0" min="0" step="any" aria-describedby="zh-eb-other-hint"></div><p class="hint" id="zh-eb-other-hint">Packaging, supplies.</p></div></div></fieldset><fieldset><legend>Extras</legend><div class="f" data-field="zh-eb-ads"><label for="zh-eb-ads">Promoted Listings ad rate</label><div class="w"><input id="zh-eb-ads" type="number" inputmode="decimal" value="0" min="0" max="100" step="any" aria-describedby="zh-eb-ads-hint"><span class="zh-tool__affix a" aria-hidden="true">%</span></div><p class="hint" id="zh-eb-ads-hint">Leave at 0 if you don&#x27;t promote the listing.</p></div><label class="zh-tool__check c"><input type="checkbox" id="zh-eb-intl"><span><strong>International buyer</strong><small>Adds 1.65% unless you ship with eBay International Shipping.</small></span></label><label class="zh-tool__check c"><input type="checkbox" id="zh-eb-below"><span><strong>Below Standard seller</strong><small>Adds 6% to the final value fee.</small></span></label></fieldset></form><div class="panel" aria-live="polite"><p class="rl">Your profit</p><p class="big" data-out="profit">$0.00</p><div class="stats"><div class="stat"><span>Margin</span><strong data-out="margin">0%</strong></div><div class="stat"><span>ROI</span><strong data-out="roi">0%</strong></div><div class="stat"><span>Break-even price</span><strong data-out="breakeven">$0.00</strong></div></div><table><tbody><tr data-row="total"><th scope="row">Total sale (what fees are charged on)</th><td data-out="total">$0.00</td></tr><tr data-row="fvf"><th scope="row">Final value fee <span class="muted" data-out="fvfrate"></span></th><td data-out="fvf">$0.00</td></tr><tr data-row="order"><th scope="row">Per-order fee</th><td data-out="order">$0.00</td></tr><tr data-row="ads"><th scope="row">Promoted Listings fee</th><td data-out="ads">$0.00</td></tr><tr data-row="intl"><th scope="row">International fee</th><td data-out="intl">$0.00</td></tr><tr data-row="below"><th scope="row">Below Standard surcharge</th><td data-out="below">$0.00</td></tr><tr data-row="fees" class="is-strong"><th scope="row">Total eBay fees</th><td data-out="fees">$0.00</td></tr><tr data-row="payout" class="is-strong"><th scope="row">You receive from eBay</th><td data-out="payout">$0.00</td></tr><tr data-row="costs"><th scope="row">Your costs</th><td data-out="costs">$0.00</td></tr></tbody></table><p class="note">eBay US fees for sellers without a Store, checked December 2026. Fees on items over $7,500 use eBay's lower top rates. Estimates only: your eBay invoice is the final word.</p></div></div>
+</main>
+<footer>Made by <a href="https://zeshanhaider.com/">Zeeshan Haider</a> · <a href="https://zeshanhaider.com/tools/ebay-fee-calculator/">zeshanhaider.com/tools/ebay-fee-calculator/</a></footer>
+<script>
+(function () {
+	'use strict';
+	var num = function (el, fallback) {
+		var v = parseFloat(el && el.value);
+		return isFinite(v) ? v : (fallback || 0);
+	};
+	var trim = function (n, d) {
+		var s = Number(n).toFixed(d === undefined ? 4 : d);
+		return s.indexOf('.') > -1 ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
+	};
+	var money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+	var $ = function (root, sel) { return root.querySelector(sel); };
+	var $$ = function (root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); };
+	var out = function (root, key) { return root.querySelector('[data-out="' + key + '"]'); };
+
+	/* eBay fees ----------------------------------------------------------- */
+	// Progressive bands: [upper limit of band, rate].
+	function tiered(total, bands) {
+		var fee = 0, prev = 0;
+		for (var i = 0; i < bands.length; i++) {
+			var cap = bands[i][0];
+			var part = Math.min(total, cap) - prev;
+			if (part > 0) fee += part * bands[i][1];
+			prev = cap;
+			if (total <= cap) break;
+		}
+		return fee;
+	}
+	var INF = Infinity;
+	var EBAY = {
+		most: function (t) { return tiered(t, [[7500, 0.136], [INF, 0.0235]]); },
+		media: function (t) { return tiered(t, [[7500, 0.153], [INF, 0.0235]]); },
+		cards: function (t) { return tiered(t, [[7500, 0.1325], [INF, 0.0235]]); },
+		coins: function (t) { return tiered(t, [[7500, 0.1325], [INF, 0.0235]]); },
+		bullion: function (t) { return t * (t <= 7500 ? 0.136 : 0.07); },
+		jewelry: function (t) { return t * (t <= 5000 ? 0.15 : 0.09); },
+		watches: function (t) { return tiered(t, [[1000, 0.15], [7500, 0.065], [INF, 0.03]]); },
+		handbags: function (t) { return t * (t <= 2000 ? 0.15 : 0.09); },
+		sneakers: function (t) { return t * (t >= 150 ? 0.08 : 0.136); },
+		guitars: function (t) { return tiered(t, [[7500, 0.067], [INF, 0.0235]]); },
+		heavy: function (t) { return tiered(t, [[15000, 0.03], [INF, 0.005]]); }
+	};
+
+	function ebayCalc(v) {
+		var sale = v.price + v.ship;
+		var total = sale * (1 + v.tax / 100);
+		var fvf = v.cat === 'custom' ? total * v.rate / 100 : EBAY[v.cat](total);
+		var noOrderFee = v.cat === 'sneakers' && total >= 150;
+		var order = total <= 0 || noOrderFee ? 0 : (total <= 10 ? 0.30 : 0.40);
+		var ads = total * v.ads / 100;
+		var intl = v.intl ? total * 0.0165 : 0;
+		var below = v.below ? total * 0.06 : 0;
+		var fees = fvf + order + ads + intl + below;
+		var payout = sale - fees;
+		var costs = v.cost + v.label + v.other;
+		return { total: total, fvf: fvf, order: order, ads: ads, intl: intl, below: below, fees: fees, payout: payout, costs: costs, profit: payout - costs, sale: sale };
+	}
+
+	function initEbay(root) {
+		var f = function (id) { return document.getElementById(id); };
+		var rateField = $(root, '[data-field="zh-eb-rate"]');
+		var read = function () {
+			return {
+				cat: f('zh-eb-cat').value,
+				price: Math.max(0, num(f('zh-eb-price'))),
+				ship: Math.max(0, num(f('zh-eb-ship'))),
+				tax: Math.max(0, num(f('zh-eb-tax'))),
+				rate: Math.max(0, num(f('zh-eb-rate'))),
+				cost: Math.max(0, num(f('zh-eb-cost'))),
+				label: Math.max(0, num(f('zh-eb-label'))),
+				other: Math.max(0, num(f('zh-eb-other'))),
+				ads: Math.max(0, num(f('zh-eb-ads'))),
+				intl: f('zh-eb-intl').checked,
+				below: f('zh-eb-below').checked
+			};
+		};
+		var update = function () {
+			var v = read();
+			rateField.hidden = v.cat !== 'custom';
+			var r = ebayCalc(v);
+			['total', 'fvf', 'order', 'ads', 'intl', 'below', 'fees', 'payout'].forEach(function (k) {
+				out(root, k).textContent = money.format(r[k]);
+			});
+			out(root, 'costs').textContent = money.format(-r.costs);
+			out(root, 'fees').textContent = money.format(-r.fees);
+			$$(root, '[data-row="ads"],[data-row="intl"],[data-row="below"]').forEach(function (row) {
+				row.hidden = r[row.getAttribute('data-row')] === 0;
+			});
+			out(root, 'fvfrate').textContent = r.total > 0 ? '(' + trim(r.fvf / r.total * 100, 2) + '%)' : '';
+			var profitEl = out(root, 'profit');
+			profitEl.textContent = money.format(r.profit);
+			profitEl.classList.toggle('is-negative', r.profit < 0);
+			out(root, 'margin').textContent = r.sale > 0 ? trim(r.profit / r.sale * 100, 1) + '%' : '0%';
+			out(root, 'roi').textContent = r.costs > 0 ? trim(r.profit / r.costs * 100, 1) + '%' : '–';
+			// Break-even: the sold price (same shipping, tax and costs) where profit reaches zero.
+			var lo = 0, hi = 1000000;
+			var at = function (p) { var w = Object.assign({}, v, { price: p }); return ebayCalc(w).profit; };
+			if (at(lo) >= 0) {
+				out(root, 'breakeven').textContent = money.format(0);
+			} else if (at(hi) < 0) {
+				out(root, 'breakeven').textContent = 'Not reachable';
+			} else {
+				for (var i = 0; i < 60; i++) { var mid = (lo + hi) / 2; if (at(mid) >= 0) hi = mid; else lo = mid; }
+				out(root, 'breakeven').textContent = money.format(Math.ceil(hi * 100) / 100);
+			}
+		};
+		root.addEventListener('input', update);
+		root.addEventListener('change', update);
+		update();
+	}
+
+	var root = document.querySelector('[data-zh-tool="ebay-fees"]');
+	initEbay(root);
+})();
+</script>
+</body>
+</html>

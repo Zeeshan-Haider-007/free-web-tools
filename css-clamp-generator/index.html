@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS clamp() generator</title>
+<meta name="description" content="Make fluid font sizes and spacing with CSS clamp() between two screen widths. Runs in your browser, nothing is sent anywhere.">
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#151815;background:#f5f3ee}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 40px}h1{font-size:1.75rem;margin:0 0 4px}.lead{margin:0 0 20px;color:#555}
+.grid{display:grid;gap:16px}@media(min-width:800px){.grid{grid-template-columns:1fr 1.1fr;align-items:start}}
+.grid>*{min-width:0}.panel{background:#fff;border:1px solid #e2dfd6;border-radius:14px;padding:18px}fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}legend{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6b4eff;margin-bottom:8px}
+.f{margin-bottom:12px}label{font-weight:600;font-size:.9rem;display:block;margin-bottom:4px}.w{display:flex;align-items:center;border:1px solid #cfcabd;border-radius:10px;background:#fff}.w:focus-within{outline:2px solid #6b4eff;outline-offset:1px}
+.a{padding:0 10px;color:#666}input[type=number],select{flex:1;min-width:0;width:100%;border:0;background:transparent;font:inherit;padding:10px;border-radius:10px}input[type=number]:focus,select:focus{outline:none}
+.row{display:grid;gap:12px}@media(min-width:520px){.row{grid-template-columns:1fr 1fr}.row3{grid-template-columns:1fr 1fr 1fr}}
+.hint{font-size:.8rem;color:#666;margin:4px 0 0}.rl{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#666;margin:0 0 8px}
+.code{position:relative;background:#151815;color:#d9ff5c;border-radius:10px;padding:14px 14px 48px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all;margin:0}
+.copy{position:absolute;right:10px;bottom:10px;border:0;border-radius:8px;padding:6px 12px;background:#6b4eff;color:#fff;font:inherit;font-size:.85rem;cursor:pointer}
+.err{color:#b3261e;font-weight:600}.ph{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px}input[type=range]{width:100%;accent-color:#6b4eff}
+svg{width:100%;height:auto;display:block;margin:8px 0}.axis{stroke:#ccc}.line{fill:none;stroke:#6b4eff;stroke-width:3}.marker{stroke:#999;stroke-dasharray:4 4}.dot{fill:#6b4eff}.lab{font-size:11px;fill:#777}
+.sample{border:1px dashed #cfcabd;border-radius:10px;padding:10px;margin:8px 0 0;overflow-wrap:anywhere}.muted{color:#777;font-size:.85rem}
+footer{text-align:center;font-size:.85rem;color:#666;padding:0 16px 32px}footer a{color:#6b4eff}
+</style>
+</head>
+<body>
+<main>
+<h1>CSS clamp() generator</h1>
+<p class="lead">Fluid font sizes and spacing that grow between two screen widths. Runs in your browser, nothing is sent anywhere.</p>
+<div class="grid" id="tool">
+<form class="panel" autocomplete="off" onsubmit="return false">
+<fieldset><legend>Size</legend><div class="row">
+<div class="f"><label for="min">Smallest size</label><div class="w"><input id="min" type="number" inputmode="decimal" value="16" min="0" step="any"><span class="a" aria-hidden="true">px</span></div></div>
+<div class="f"><label for="max">Largest size</label><div class="w"><input id="max" type="number" inputmode="decimal" value="24" min="0" step="any"><span class="a" aria-hidden="true">px</span></div></div>
+</div></fieldset>
+<fieldset><legend>Screen widths</legend><div class="row">
+<div class="f"><label for="vmin">Start growing at</label><div class="w"><input id="vmin" type="number" inputmode="decimal" value="360" min="1" step="any"><span class="a" aria-hidden="true">px</span></div></div>
+<div class="f"><label for="vmax">Stop growing at</label><div class="w"><input id="vmax" type="number" inputmode="decimal" value="1280" min="1" step="any"><span class="a" aria-hidden="true">px</span></div></div>
+</div></fieldset>
+<fieldset><legend>Output</legend><div class="row row3">
+<div class="f"><label for="unit">Unit</label><div class="w"><select id="unit"><option value="rem">rem</option><option value="px">px</option></select></div></div>
+<div class="f"><label for="rootsize">Root font size</label><div class="w"><input id="rootsize" type="number" inputmode="decimal" value="16" min="1" step="any" aria-describedby="rootsize-hint"><span class="a" aria-hidden="true">px</span></div><p class="hint" id="rootsize-hint">Use 10 if your CSS sets html { font-size: 62.5% }.</p></div>
+<div class="f"><label for="prop">Property</label><div class="w"><select id="prop"><option value="font-size">font-size</option><option value="padding">padding</option><option value="margin">margin</option><option value="gap">gap</option><option value="width">width</option><option value="--size">custom property</option></select></div></div>
+</div></fieldset>
+</form>
+<div class="panel" aria-live="polite">
+<p class="rl">Your CSS</p>
+<pre class="code"><code id="css">font-size: clamp(1rem, 0.8043rem + 0.8696vw, 1.5rem);</code><button type="button" class="copy" id="copy">Copy</button></pre>
+<p class="err" id="err" hidden></p>
+<div class="ph"><label for="vw">Preview at screen width</label><output class="muted" for="vw" id="vwout">768px</output></div>
+<input type="range" id="vw" min="320" max="1920" step="1" value="768">
+<svg viewBox="0 0 400 140" role="img" aria-label="Chart of the size across screen widths"><g id="chart"></g></svg>
+<p>Computed size: <strong id="computed">19.4px</strong></p>
+<p class="sample" id="sample" contenteditable="true" spellcheck="false">Fluid type grows with the screen.</p>
+</div>
+</div>
+</main>
+<footer>Made by <a href="https://zeshanhaider.com/">Zeeshan Haider</a> · <a href="https://zeshanhaider.com/tools/css-clamp-generator/">zeshanhaider.com/tools/css-clamp-generator/</a></footer>
+<script>
+(function () {
+	'use strict';
+	var f = function (id) { return document.getElementById(id); };
+	var num = function (el, fb) { var v = parseFloat(el && el.value); return isFinite(v) ? v : (fb || 0); };
+	var trim = function (n, d) { var s = Number(n).toFixed(d === undefined ? 4 : d); return s.indexOf('.') > -1 ? s.replace(/0+$/, '').replace(/\.$/, '') : s; };
+	function update() {
+		var min = num(f('min')), max = num(f('max')), vmin = num(f('vmin')), vmax = num(f('vmax'));
+		var rootSize = Math.max(1, num(f('rootsize'), 16)), unit = f('unit').value, prop = f('prop').value;
+		var err = f('err');
+		if (vmax <= vmin) { err.hidden = false; err.textContent = '"Stop growing at" must be wider than "Start growing at".'; return; }
+		err.hidden = true;
+		var slope = (max - min) / (vmax - vmin);
+		var intercept = min - slope * vmin;
+		var conv = function (px) { return unit === 'rem' ? trim(px / rootSize) + 'rem' : trim(px, 2) + 'px'; };
+		var lower = Math.min(min, max), upper = Math.max(min, max);
+		var vwPart = trim(Math.abs(slope * 100)) + 'vw';
+		var preferred = Math.abs(intercept) < 0.00005 ? (slope < 0 ? '-' : '') + vwPart : conv(intercept) + (slope < 0 ? ' - ' : ' + ') + vwPart;
+		f('css').textContent = prop + ': clamp(' + conv(lower) + ', ' + preferred + ', ' + conv(upper) + ');';
+		var vw = num(f('vw'), 768);
+		var size = function (w) { return Math.min(upper, Math.max(lower, intercept + slope * w)); };
+		var px = size(vw);
+		f('vwout').textContent = vw + 'px';
+		f('computed').textContent = trim(px, 2) + 'px';
+		var sample = f('sample');
+		if (prop === 'font-size' || prop === '--size') { sample.style.fontSize = px + 'px'; sample.style.padding = ''; }
+		else { sample.style.fontSize = ''; sample.style.padding = px + 'px'; }
+		var X0 = 320, X1 = 1920, W = 400, H = 140, pad = 14;
+		var ys = [size(X0), size(X1), lower, upper];
+		var yMin = Math.min.apply(null, ys), yMax = Math.max.apply(null, ys);
+		if (yMax === yMin) { yMax += 1; yMin -= 1; }
+		var x = function (w) { return pad + (w - X0) / (X1 - X0) * (W - pad * 2); };
+		var y = function (s) { return H - pad - (s - yMin) / (yMax - yMin) * (H - pad * 2); };
+		var pts = [X0, Math.max(X0, Math.min(X1, vmin)), Math.max(X0, Math.min(X1, vmax)), X1]
+			.map(function (w) { return x(w).toFixed(1) + ',' + y(size(w)).toFixed(1); }).join(' ');
+		f('chart').innerHTML =
+			'<line class="axis" x1="' + pad + '" y1="' + (H - pad) + '" x2="' + (W - pad) + '" y2="' + (H - pad) + '"/>' +
+			'<polyline class="line" points="' + pts + '"/>' +
+			'<line class="marker" x1="' + x(vw).toFixed(1) + '" y1="' + pad + '" x2="' + x(vw).toFixed(1) + '" y2="' + (H - pad) + '"/>' +
+			'<circle class="dot" cx="' + x(vw).toFixed(1) + '" cy="' + y(px).toFixed(1) + '" r="5"/>' +
+			'<text class="lab" x="' + pad + '" y="' + (H - 2) + '">320px</text>' +
+			'<text class="lab" x="' + (W - pad) + '" y="' + (H - 2) + '" text-anchor="end">1920px</text>';
+	}
+	f('tool').addEventListener('input', function (e) { if (e.target.matches('input, select')) update(); });
+	f('tool').addEventListener('change', update);
+	f('copy').addEventListener('click', function () {
+		var text = f('css').textContent, btn = this;
+		var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1500); };
+		if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done); return; }
+		var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
+		try { document.execCommand('copy'); done(); } catch (e) {} document.body.removeChild(t);
+	});
+	update();
+})();
+</script>
+</body>
+</html>

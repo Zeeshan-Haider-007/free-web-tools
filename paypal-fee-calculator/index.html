@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PayPal fee calculator</title>
+<meta name="description" content="See what PayPal takes from a payment, or work back to what to ask for. Runs in your browser, nothing is sent anywhere.">
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#151815;background:#f5f3ee}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 40px}h1{font-size:1.75rem;margin:0 0 4px}.lead{margin:0 0 20px;color:#555}
+.grid{display:grid;gap:16px}@media(min-width:800px){.grid{grid-template-columns:1.1fr 1fr;align-items:start}}
+.grid>*{min-width:0}.panel{background:#fff;border:1px solid #e2dfd6;border-radius:14px;padding:18px}fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}legend{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6b4eff;margin-bottom:8px}
+.f{margin-bottom:12px}.f[hidden]{display:none}label{font-weight:600;font-size:.9rem;display:block;margin-bottom:4px}.w{display:flex;align-items:center;border:1px solid #cfcabd;border-radius:10px;background:#fff}.w:focus-within{outline:2px solid #6b4eff;outline-offset:1px}
+.a{padding:0 10px;color:#666}input[type=number],select{flex:1;min-width:0;width:100%;text-overflow:ellipsis;border:0;background:transparent;font:inherit;padding:10px;border-radius:10px}input[type=number]:focus,select:focus{outline:none}
+.row{display:grid;gap:12px}@media(min-width:520px){.row{grid-template-columns:1fr 1fr}.row3{grid-template-columns:1fr 1fr 1fr}}
+.hint{font-size:.8rem;color:#666;margin:4px 0 0}.c{display:flex;gap:10px;align-items:flex-start;border:1px solid #e2dfd6;border-radius:10px;padding:10px;margin-bottom:8px;font-weight:400}.c input{margin-top:4px;width:18px;height:18px}.c small{display:block;color:#666;font-size:.8rem}
+.rl{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#666;margin:0}.big{font-size:2.4rem;font-weight:800;margin:0 0 12px}.big.is-negative{color:#b3261e}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.stat{background:#f5f3ee;border-radius:10px;padding:8px}.stat span{display:block;font-size:.75rem;color:#666}.stat strong{font-size:.95rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:7px 0;border-bottom:1px solid #eee;text-align:left;font-weight:400}td{text-align:right;white-space:nowrap}tr.is-strong th,tr.is-strong td{font-weight:700}tr[hidden]{display:none}
+.muted{color:#777;font-size:.8rem}.note{font-size:.8rem;color:#666;margin-top:12px}.err{color:#b3261e;font-weight:600}
+footer{text-align:center;font-size:.85rem;color:#666;padding:0 16px 32px}footer a{color:#6b4eff}
+</style>
+</head>
+<body>
+<main>
+<h1>PayPal fee calculator</h1>
+<p class="lead">See what PayPal takes from a payment, or work back to what to ask for. Runs in your browser, nothing is sent anywhere.</p>
+<div class="grid" data-zh-tool="paypal-fees"><form class="panel" autocomplete="off" onsubmit="return false"><fieldset><legend>The payment</legend><div class="f"><label for="zh-pp-mode">I want to work out</label><div class="w"><select id="zh-pp-mode"><option value="fee">What I receive after fees</option><option value="ask">What to ask for to receive an amount</option></select></div></div><div class="f" data-field="zh-pp-amount"><label for="zh-pp-amount">Amount the buyer pays</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-pp-amount" type="number" inputmode="decimal" value="100" min="0" step="any"></div></div><div class="f" data-field="zh-pp-target"><label for="zh-pp-target">Amount you want to receive</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-pp-target" type="number" inputmode="decimal" value="100" min="0" step="any"></div></div><div class="f"><label for="zh-pp-type">How you get paid</label><div class="w"><select id="zh-pp-type"><option value="checkout">PayPal Checkout, Venmo or guest checkout (3.49% + fixed fee)</option><option value="card">Credit or debit card, Apple Pay (2.99% + fixed fee)</option><option value="gs">Goods &amp; services payment from a PayPal account (2.99%)</option><option value="paylater">Pay Later (4.99% + fixed fee)</option><option value="qr">QR code (2.29% + QR fixed fee)</option><option value="donation">Donations (2.89% + fixed fee)</option><option value="ach">Invoice paid by bank, ACH (1%, max $10)</option><option value="custom">Custom rate (another country or agreed pricing)</option></select></div><p class="hint">Invoices use the same rates, based on how your client pays.</p></div><div class="f"><label for="zh-pp-cur">Currency you receive</label><div class="w"><select id="zh-pp-cur"><option value="USD">US dollar (USD)</option><option value="GBP">British pound (GBP)</option><option value="EUR">Euro (EUR)</option><option value="CAD">Canadian dollar (CAD)</option><option value="AUD">Australian dollar (AUD)</option></select></div><p class="hint">Rates are for US PayPal accounts. The fixed fee depends on the currency.</p></div><div class="row"><div class="f" data-field="zh-pp-rate"><label for="zh-pp-rate">Your rate</label><div class="w"><input id="zh-pp-rate" type="number" inputmode="decimal" value="3.49" min="0" max="20" step="any"><span class="zh-tool__affix a" aria-hidden="true">%</span></div></div><div class="f" data-field="zh-pp-fixed"><label for="zh-pp-fixed">Your fixed fee</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-pp-fixed" type="number" inputmode="decimal" value="0.49" min="0" max="200" step="any"></div></div></div></fieldset><fieldset><legend>Extras</legend><label class="zh-tool__check c"><input type="checkbox" id="zh-pp-intl"><span><strong>International buyer</strong><small>Adds 1.50% when the buyer is in another country.</small></span></label><label class="zh-tool__check c"><input type="checkbox" id="zh-pp-convert"><span><strong>Convert to US dollars</strong><small>PayPal&#x27;s 3% conversion spread, built into its exchange rate.</small></span></label><label class="zh-tool__check c"><input type="checkbox" id="zh-pp-instant"><span><strong>Instant transfer to your bank</strong><small>1.75%, at least $0.25, at most $25. A standard transfer is free.</small></span></label></fieldset></form><div class="panel" aria-live="polite"><p class="rl" data-out="biglabel">You receive</p><p class="big" data-out="big">$0.00</p><p class="err" data-out="error" hidden></p><div class="stats"><div class="stat"><span>Total fees</span><strong data-out="fees">$0.00</strong></div><div class="stat"><span>Effective rate</span><strong data-out="eff">0%</strong></div><div class="stat"><span>Rate used</span><strong data-out="rateused">–</strong></div></div><table class="zh-tool__table"><tbody><tr data-row="gross"><th scope="row">Buyer pays</th><td data-out="gross">$0.00</td></tr><tr data-row="pct"><th scope="row">Percentage fee <span class="muted" data-out="pctrate"></span></th><td data-out="pct">$0.00</td></tr><tr data-row="fixed"><th scope="row">Fixed fee</th><td data-out="fixed">$0.00</td></tr><tr data-row="intl"><th scope="row">International fee (1.50%)</th><td data-out="intl">$0.00</td></tr><tr data-row="ppfee" class="is-strong"><th scope="row">Total PayPal fee</th><td data-out="ppfee">$0.00</td></tr><tr data-row="net" class="is-strong"><th scope="row">Lands in your PayPal balance</th><td data-out="net">$0.00</td></tr><tr data-row="convert"><th scope="row">Currency conversion (about 3%)</th><td data-out="convert">$0.00</td></tr><tr data-row="instant"><th scope="row">Instant transfer fee</th><td data-out="instant">$0.00</td></tr><tr data-row="final" class="is-strong"><th scope="row">You end up with</th><td data-out="final">$0.00</td></tr></tbody></table><p class="note">PayPal US rates for receiving commercial payments, fees checked December 2026 (paypal.com/us/webapps/mpp/merchant-fees). Estimates only: the fee in your PayPal activity is the final word.</p></div></div>
+</main>
+<footer>Made by <a href="https://zeshanhaider.com/">Zeeshan Haider</a> · <a href="https://zeshanhaider.com/tools/paypal-fee-calculator/">zeshanhaider.com/tools/paypal-fee-calculator/</a></footer>
+<script>
+(function () {
+	'use strict';
+	var num = function (el, fallback) {
+		var v = parseFloat(el && el.value);
+		return isFinite(v) ? v : (fallback || 0);
+	};
+	var trim = function (n, d) {
+		var s = Number(n).toFixed(d === undefined ? 4 : d);
+		return s.indexOf('.') > -1 ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
+	};
+	var money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+	var $ = function (root, sel) { return root.querySelector(sel); };
+	var $$ = function (root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); };
+	var out = function (root, key) { return root.querySelector('[data-out="' + key + '"]'); };
+
+	/* PayPal fees ---------------------------------------------------------- */
+	// US PayPal account rates for receiving commercial payments (checked December 2026).
+	var PP_FIXED = { USD: 0.49, GBP: 0.39, EUR: 0.39, CAD: 0.59, AUD: 0.59 };
+	var PP_QR_FIXED = { USD: 0.09, GBP: 0.07, EUR: 0.07, CAD: 0.11, AUD: 0.12 };
+	var PP_SYMBOL = { USD: '$', GBP: '£', EUR: '€', CAD: 'CA$', AUD: 'A$' };
+	var PP_TYPES = {
+		checkout: { rate: 3.49, fixed: 'std' },
+		card: { rate: 2.99, fixed: 'std' },
+		gs: { rate: 2.99, fixed: 'none' },
+		paylater: { rate: 4.99, fixed: 'std' },
+		qr: { rate: 2.29, fixed: 'qr' },
+		donation: { rate: 2.89, fixed: 'std' },
+		ach: { rate: 1, fixed: 'none', cap: 10 }
+	};
+	var PP_INTL = 1.5, PP_CONVERT = 3, PP_INSTANT = 1.75;
+	var cents = function (n) { return Math.round(n * 100) / 100; };
+
+	// Fees on a payment of `gross` in the received currency.
+	function paypalCalc(v, gross) {
+		var t = v.type === 'custom' ? { rate: v.rate, fixed: 'own' } : PP_TYPES[v.type];
+		var fixed = 0;
+		if (gross > 0) {
+			if (t.fixed === 'std') fixed = PP_FIXED[v.cur];
+			else if (t.fixed === 'qr') fixed = PP_QR_FIXED[v.cur];
+			else if (t.fixed === 'own') fixed = v.fixed;
+		}
+		var pct = gross * t.rate / 100;
+		if (t.cap) pct = Math.min(pct, t.cap);
+		var intl = v.intl && v.type !== 'ach' ? gross * PP_INTL / 100 : 0;
+		var ppfee = gross > 0 ? cents(pct + fixed + intl) : 0;
+		var net = gross - ppfee;
+		var convert = v.convert && v.cur !== 'USD' && net > 0 ? cents(net * PP_CONVERT / 100) : 0;
+		var after = net - convert;
+		var instant = 0;
+		if (v.instant && v.cur === 'USD' && after > 0) instant = cents(Math.min(25, Math.max(0.25, after * PP_INSTANT / 100)));
+		var final = after - instant;
+		return { gross: gross, pct: pct, fixed: fixed, intl: intl, ppfee: ppfee, net: net, convert: convert, instant: instant, final: final, fees: ppfee + convert + instant, rate: t.rate, fixedType: t.fixed };
+	}
+
+	// Smallest payment (to the cent) that leaves at least `target` after every fee.
+	function paypalAsk(v, target) {
+		if (target <= 0) return 0;
+		var lo = 0, hi = target * 1.5 + 100;
+		while (paypalCalc(v, hi).final < target && hi < 1e9) hi *= 2;
+		for (var i = 0; i < 80; i++) { var mid = (lo + hi) / 2; if (paypalCalc(v, mid).final >= target) hi = mid; else lo = mid; }
+		var g = Math.ceil(hi * 100 - 1e-6) / 100;
+		while (paypalCalc(v, g).final < target - 1e-9) g = cents(g + 0.01);
+		while (g >= 0.01 && paypalCalc(v, cents(g - 0.01)).final >= target - 1e-9) g = cents(g - 0.01);
+		return g;
+	}
+
+	function initPaypal(root) {
+		var f = function (id) { return document.getElementById(id); };
+		var field = function (id) { return $(root, '[data-field="' + id + '"]'); };
+		var checkRow = function (id) { return f(id).closest('.zh-tool__check'); };
+		var formatters = {};
+		var fmt = function (cur, n) {
+			if (!formatters[cur]) formatters[cur] = new Intl.NumberFormat('en-US', { style: 'currency', currency: cur });
+			return formatters[cur].format(n);
+		};
+		var read = function () {
+			return {
+				mode: f('zh-pp-mode').value,
+				amount: Math.max(0, num(f('zh-pp-amount'))),
+				target: Math.max(0, num(f('zh-pp-target'))),
+				type: f('zh-pp-type').value,
+				cur: f('zh-pp-cur').value,
+				rate: Math.max(0, num(f('zh-pp-rate'))),
+				fixed: Math.max(0, num(f('zh-pp-fixed'))),
+				intl: f('zh-pp-intl').checked,
+				convert: f('zh-pp-convert').checked,
+				instant: f('zh-pp-instant').checked
+			};
+		};
+		var update = function () {
+			var v = read();
+			var ask = v.mode === 'ask';
+			field('zh-pp-amount').hidden = ask;
+			field('zh-pp-target').hidden = !ask;
+			field('zh-pp-rate').hidden = v.type !== 'custom';
+			field('zh-pp-fixed').hidden = v.type !== 'custom';
+			checkRow('zh-pp-intl').style.display = v.type === 'ach' ? 'none' : '';
+			checkRow('zh-pp-convert').style.display = v.cur === 'USD' ? 'none' : '';
+			checkRow('zh-pp-instant').style.display = v.cur === 'USD' ? '' : 'none';
+			$$(root, '.zh-tool__affix').forEach(function (a) {
+				if (a.textContent !== '%') a.textContent = PP_SYMBOL[v.cur];
+			});
+
+			var err = out(root, 'error');
+			var big = out(root, 'big');
+			if (v.type === 'ach' && v.cur !== 'USD') {
+				err.hidden = false;
+				err.textContent = 'Pay by Bank (ACH) is for US dollar invoices. Switch the currency to USD to use it.';
+				['big', 'fees', 'eff', 'rateused'].forEach(function (k) { out(root, k).textContent = '–'; });
+				big.classList.remove('is-negative');
+				$(root, '.zh-tool__table').style.display = 'none';
+				return;
+			}
+			err.hidden = true;
+			$(root, '.zh-tool__table').style.display = '';
+
+			var gross = ask ? paypalAsk(v, v.target) : v.amount;
+			var r = paypalCalc(v, gross);
+			var m = function (n) { return fmt(v.cur, n); };
+			out(root, 'biglabel').textContent = ask ? 'Ask the buyer for' : (r.convert || r.instant ? 'You end up with' : 'You receive');
+			big.textContent = m(ask ? gross : r.final);
+			big.classList.toggle('is-negative', !ask && r.final < 0);
+			out(root, 'fees').textContent = m(r.fees);
+			out(root, 'eff').textContent = gross > 0 ? trim(r.fees / gross * 100, 2) + '%' : '0%';
+			var fixedText = r.fixedType === 'none' ? '' : ' + ' + m(r.fixedType === 'own' ? v.fixed : (r.fixedType === 'qr' ? PP_QR_FIXED[v.cur] : PP_FIXED[v.cur]));
+			out(root, 'rateused').textContent = trim(r.rate + (v.intl && v.type !== 'ach' ? PP_INTL : 0), 2) + '%' + fixedText;
+			out(root, 'pctrate').textContent = '(' + trim(r.rate, 2) + '%' + (v.type === 'ach' ? ', max ' + m(10) : '') + ')';
+			out(root, 'gross').textContent = m(r.gross);
+			['pct', 'fixed', 'intl', 'ppfee', 'convert', 'instant'].forEach(function (k) { out(root, k).textContent = m(-r[k]); });
+			out(root, 'net').textContent = m(r.net);
+			out(root, 'final').textContent = m(r.final);
+			var show = { fixed: r.fixedType !== 'none', intl: r.intl > 0, convert: r.convert > 0, instant: r.instant > 0, final: r.convert > 0 || r.instant > 0 };
+			Object.keys(show).forEach(function (k) { $(root, '[data-row="' + k + '"]').hidden = !show[k]; });
+		};
+		root.addEventListener('input', update);
+		root.addEventListener('change', update);
+		update();
+	}
+
+	var root = document.querySelector('[data-zh-tool="paypal-fees"]');
+	initPaypal(root);
+})();
+</script>
+</body>
+</html>

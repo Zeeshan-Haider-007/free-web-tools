@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiverr fee calculator for sellers and buyers</title>
+<meta name="description" content="See what you keep from a Fiverr order after the 20% seller fee and withdrawal costs, and what the buyer pays. Runs in your browser, nothing is sent anywhere.">
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#151815;background:#f5f3ee}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 40px}h1{font-size:1.75rem;margin:0 0 4px}.lead{margin:0 0 20px;color:#555}
+.grid{display:grid;gap:16px}@media(min-width:800px){.grid{grid-template-columns:1.1fr 1fr;align-items:start}}
+.grid>*{min-width:0}.panel{background:#fff;border:1px solid #e2dfd6;border-radius:14px;padding:18px}fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}legend{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6b4eff;margin-bottom:8px}
+.f{margin-bottom:12px}.f[hidden]{display:none}label{font-weight:600;font-size:.9rem;display:block;margin-bottom:4px}.w{display:flex;align-items:center;border:1px solid #cfcabd;border-radius:10px;background:#fff}.w:focus-within{outline:2px solid #6b4eff;outline-offset:1px}
+.a{padding:0 10px;color:#666}input[type=number],select{flex:1;min-width:0;width:100%;text-overflow:ellipsis;border:0;background:transparent;font:inherit;padding:10px;border-radius:10px}input[type=number]:focus,select:focus{outline:none}
+.row{display:grid;gap:12px}@media(min-width:520px){.row{grid-template-columns:1fr 1fr}.row3{grid-template-columns:1fr 1fr 1fr}}
+.hint{font-size:.8rem;color:#666;margin:4px 0 0}.c{display:flex;gap:10px;align-items:flex-start;border:1px solid #e2dfd6;border-radius:10px;padding:10px;margin-bottom:8px;font-weight:400}.c input{margin-top:4px;width:18px;height:18px}.c small{display:block;color:#666;font-size:.8rem}
+.rl{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#666;margin:0}.big{font-size:2.4rem;font-weight:800;margin:0 0 12px}.big.is-negative{color:#b3261e}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.stat{background:#f5f3ee;border-radius:10px;padding:8px}.stat span{display:block;font-size:.75rem;color:#666}.stat strong{font-size:.95rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:7px 0;border-bottom:1px solid #eee;text-align:left;font-weight:400}td{text-align:right;white-space:nowrap}tr.is-strong th,tr.is-strong td{font-weight:700}tr[hidden]{display:none}
+.muted{color:#777;font-size:.8rem}.note{font-size:.8rem;color:#666;margin-top:12px}.err{color:#b3261e;font-weight:600}
+footer{text-align:center;font-size:.85rem;color:#666;padding:0 16px 32px}footer a{color:#6b4eff}
+</style>
+</head>
+<body>
+<main>
+<h1>Fiverr fee calculator for sellers and buyers</h1>
+<p class="lead">See what you keep from a Fiverr order after the 20% seller fee and withdrawal costs, and what the buyer pays. Runs in your browser, nothing is sent anywhere.</p>
+<div class="grid" data-zh-tool="fiverr-fees"><form class="panel" autocomplete="off" onsubmit="return false"><fieldset><legend>The order</legend><div class="f"><label for="zh-fv-mode">I want to work out</label><div class="w"><select id="zh-fv-mode"><option value="earn">What I keep from an order</option><option value="ask">What to charge to keep an amount</option></select></div></div><div class="f" data-field="zh-fv-price"><label for="zh-fv-price">Order price</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-fv-price" type="number" inputmode="decimal" value="100" min="0" step="any" aria-describedby="zh-fv-price-hint"></div><p class="hint" id="zh-fv-price-hint">The gig package plus any extras, in US dollars.</p></div><div class="f" data-field="zh-fv-target"><label for="zh-fv-target">Amount you want to keep</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-fv-target" type="number" inputmode="decimal" value="100" min="0" step="any" aria-describedby="zh-fv-target-hint"></div><p class="hint" id="zh-fv-target-hint">After Fiverr&#x27;s 20% and the withdrawal and conversion costs below.</p></div><div class="f" data-field="zh-fv-tip"><label for="zh-fv-tip">Tip</label><div class="w"><span class="zh-tool__affix a" aria-hidden="true">$</span><input id="zh-fv-tip" type="number" inputmode="decimal" value="0" min="0" step="any" aria-describedby="zh-fv-tip-hint"></div><p class="hint" id="zh-fv-tip-hint">Tips start at $5. Fiverr keeps 20% of tips too.</p></div></fieldset><fieldset><legend>Getting paid</legend><div class="f"><label for="zh-fv-method">How you withdraw</label><div class="w"><select id="zh-fv-method"><option value="paypal">PayPal ($0 fee)</option><option value="bank">Bank transfer via Payoneer, local currency ($3)</option><option value="wire">Bank transfer via Payoneer, USD wire ($1)</option><option value="payoneer">Payoneer account ($3)</option><option value="none">Leave it out (I withdraw many orders at once)</option></select></div><p class="hint">Charged per withdrawal, not per order. One withdrawal moves up to $5,000.</p></div><div class="f" data-field="zh-fv-fx"><label for="zh-fv-fx">Currency conversion</label><div class="w"><input id="zh-fv-fx" type="number" inputmode="decimal" value="0" min="0" max="10" step="any" aria-describedby="zh-fv-fx-hint"><span class="zh-tool__affix a" aria-hidden="true">%</span></div><p class="hint" id="zh-fv-fx-hint">Fiverr pays out in US dollars. If PayPal or Payoneer converts to your currency, enter the margin they charge. Leave 0 if you keep dollars.</p></div><label class="c"><input type="checkbox" id="zh-fv-early"><span><strong>Early Payout</strong><small>Skip the clearing period for a 1% fee, if your account is eligible.</small></span></label></fieldset></form><div class="panel" aria-live="polite"><p class="rl" data-out="biglabel">You keep</p><p class="big" data-out="big">$0.00</p><p class="err" data-out="warn" hidden></p><div class="stats"><div class="stat"><span>Your fees</span><strong data-out="eff">0%</strong></div><div class="stat"><span>Buyer pays</span><strong data-out="buyer">$0.00</strong></div><div class="stat"><span>Fiverr keeps</span><strong data-out="fiverr">$0.00</strong></div></div><table><tbody><tr data-row="price"><th scope="row">Order price</th><td data-out="price">$0.00</td></tr><tr data-row="tip"><th scope="row">Tip</th><td data-out="tip">$0.00</td></tr><tr data-row="sfee"><th scope="row">Fiverr seller fee (20%)</th><td data-out="sfee">$0.00</td></tr><tr data-row="earn" class="is-strong"><th scope="row">Your earnings (80%)</th><td data-out="earn">$0.00</td></tr><tr data-row="early"><th scope="row">Early Payout fee (1%)</th><td data-out="early">$0.00</td></tr><tr data-row="wd"><th scope="row">Withdrawal fee <span class="muted" data-out="wdrate"></span></th><td data-out="wd">$0.00</td></tr><tr data-row="fx"><th scope="row">Currency conversion <span class="muted" data-out="fxrate"></span></th><td data-out="fx">$0.00</td></tr><tr data-row="keep" class="is-strong"><th scope="row">You keep</th><td data-out="keep">$0.00</td></tr></tbody></table><p class="rl" style="margin-top:16px">What the buyer pays</p><table><tbody><tr data-row="bprice"><th scope="row">Order price</th><td data-out="bprice">$0.00</td></tr><tr data-row="bsvc"><th scope="row">Service fee (5.5%)</th><td data-out="bsvc">$0.00</td></tr><tr data-row="bsmall"><th scope="row">Small order fee (orders under $200)</th><td data-out="bsmall">$0.00</td></tr><tr data-row="btip"><th scope="row">Tip</th><td data-out="btip">$0.00</td></tr><tr data-row="btipfee"><th scope="row">Service fee on the tip (5.5%)</th><td data-out="btipfee">$0.00</td></tr><tr data-row="btotal" class="is-strong"><th scope="row">Buyer pays in total</th><td data-out="btotal">$0.00</td></tr></tbody></table><p class="note">Fiverr fees for US dollar orders, checked December 2026 on help.fiverr.com. Leaves out VAT or sales tax, Fiverr Pro and hourly orders. Estimates only: your Fiverr earnings page is the final word.</p></div></div>
+</main>
+<footer>Made by <a href="https://zeshanhaider.com/">Zeeshan Haider</a> · <a href="https://zeshanhaider.com/tools/fiverr-fee-calculator/">zeshanhaider.com/tools/fiverr-fee-calculator/</a></footer>
+<script>
+(function () {
+	'use strict';
+	var num = function (el, fallback) { var v = parseFloat(el && el.value); return isFinite(v) ? v : (fallback || 0); };
+	var trim = function (n, d) { var s = Number(n).toFixed(d === undefined ? 4 : d); return s.indexOf('.') > -1 ? s.replace(/0+$/, '').replace(/\.$/, '') : s; };
+	var money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+	var $ = function (root, sel) { return root.querySelector(sel); };
+	var out = function (root, key) { return root.querySelector('[data-out="' + key + '"]'); };
+
+	/* Fiverr fees ---------------------------------------------------------- */
+	// Fiverr fees (checked December 2026 on help.fiverr.com): sellers earn 80% of the purchase amount,
+	// extras and tips included. Buyers pay a 5.5% service fee on every payment, plus $3.50 on orders under
+	// $200. Withdrawals: PayPal $0 (min $1), bank transfer via Payoneer $3 in local currency or $1 by USD wire
+	// (min $20), Payoneer account $3 (min $10), at most $5,000 per withdrawal. Early Payout costs 1%.
+	var FV_SELLER = 20, FV_SERVICE = 5.5, FV_SMALL = 3.5, FV_SMALL_UNDER = 200, FV_EARLY = 1, FV_MAX_WD = 5000;
+	var FV_METHODS = {
+		paypal: { fee: 0, min: 1, name: 'PayPal' },
+		bank: { fee: 3, min: 20, name: 'a bank transfer via Payoneer' },
+		wire: { fee: 1, min: 20, name: 'a USD wire via Payoneer' },
+		payoneer: { fee: 3, min: 10, name: 'a Payoneer account' },
+		none: { fee: 0, min: 0, name: '' }
+	};
+	var fvCents = function (n) { return Math.round(n * 100) / 100; };
+
+	function fiverrCalc(v, price, tip) {
+		var gross = price + tip;
+		var sfee = fvCents(gross * FV_SELLER / 100);
+		var earn = gross - sfee;
+		var early = v.early && earn > 0 ? fvCents(earn * FV_EARLY / 100) : 0;
+		var avail = earn - early;
+		var method = FV_METHODS[v.method] || FV_METHODS.paypal;
+		var withdrawals = avail > 0 ? Math.ceil(avail / FV_MAX_WD) : 0;
+		var wd = method.fee * withdrawals;
+		var after = avail - wd;
+		var fx = v.fx > 0 && after > 0 ? fvCents(after * v.fx / 100) : 0;
+		var keep = after - fx;
+		var bsvc = fvCents(price * FV_SERVICE / 100);
+		var bsmall = price > 0 && price < FV_SMALL_UNDER ? FV_SMALL : 0;
+		var btipfee = fvCents(tip * FV_SERVICE / 100);
+		return {
+			price: price, tip: tip, gross: gross, sfee: sfee, earn: earn, early: early, avail: avail,
+			method: method, withdrawals: withdrawals, wd: wd, fx: fx, keep: keep,
+			bsvc: bsvc, bsmall: bsmall, btipfee: btipfee, btotal: price + bsvc + bsmall + tip + btipfee,
+			fiverr: sfee + early + bsvc + bsmall + btipfee
+		};
+	}
+
+	// Smallest order price (to the cent) that leaves at least `target` after every seller-side cost.
+	function fiverrAsk(v, target) {
+		if (target <= 0) return 0;
+		var keep = function (p) { return fiverrCalc(v, p, 0).keep; };
+		var lo = 0, hi = target * 1.5 + 50;
+		while (keep(hi) < target && hi < 1e9) hi *= 2;
+		for (var i = 0; i < 80; i++) { var mid = (lo + hi) / 2; if (keep(mid) >= target) hi = mid; else lo = mid; }
+		var p = Math.ceil(hi * 100 - 1e-6) / 100;
+		while (keep(p) < target - 1e-9) p = fvCents(p + 0.01);
+		return p;
+	}
+
+	function initFiverr(root) {
+		var f = function (id) { return document.getElementById(id); };
+		var field = function (id) { return $(root, '[data-field="' + id + '"]'); };
+		var m = function (n) { return money.format(n); };
+		var read = function () {
+			return {
+				mode: f('zh-fv-mode').value,
+				price: Math.max(0, num(f('zh-fv-price'))),
+				target: Math.max(0, num(f('zh-fv-target'))),
+				tip: Math.max(0, num(f('zh-fv-tip'))),
+				method: f('zh-fv-method').value,
+				fx: Math.min(100, Math.max(0, num(f('zh-fv-fx')))),
+				early: f('zh-fv-early').checked
+			};
+		};
+		var update = function () {
+			var v = read();
+			var ask = v.mode === 'ask';
+			field('zh-fv-price').hidden = ask;
+			field('zh-fv-target').hidden = !ask;
+			field('zh-fv-tip').hidden = ask;
+			var price = ask ? fiverrAsk(v, v.target) : v.price;
+			var r = fiverrCalc(v, price, ask ? 0 : v.tip);
+
+			out(root, 'biglabel').textContent = ask ? 'Set your order price at' : 'You keep';
+			var big = out(root, 'big');
+			big.textContent = m(ask ? price : r.keep);
+			big.classList.toggle('is-negative', !ask && r.keep < 0);
+			out(root, 'eff').textContent = r.gross > 0 ? trim((r.gross - r.keep) / r.gross * 100, 1) + '%' : '0%';
+			out(root, 'buyer').textContent = m(r.btotal);
+			out(root, 'fiverr').textContent = m(r.fiverr);
+
+			['price', 'tip', 'earn', 'keep', 'bprice', 'btip', 'btotal'].forEach(function (k) {
+				var val = k === 'bprice' ? r.price : (k === 'btip' ? r.tip : r[k]);
+				out(root, k).textContent = m(val);
+			});
+			['sfee', 'early', 'wd', 'fx'].forEach(function (k) { out(root, k).textContent = m(-r[k]); });
+			['bsvc', 'bsmall', 'btipfee'].forEach(function (k) { out(root, k).textContent = m(r[k]); });
+			out(root, 'wdrate').textContent = r.withdrawals > 1 ? '(' + r.withdrawals + ' withdrawals of up to $5,000)' : '';
+			out(root, 'fxrate').textContent = v.fx > 0 ? '(' + trim(v.fx, 2) + '%)' : '';
+			var show = { tip: r.tip > 0, early: r.early > 0, wd: r.wd > 0, fx: r.fx > 0, bsmall: r.bsmall > 0, btip: r.tip > 0, btipfee: r.tip > 0 };
+			Object.keys(show).forEach(function (k) { $(root, '[data-row="' + k + '"]').hidden = !show[k]; });
+
+			var warn = [];
+			if (!ask && r.tip > 0 && r.tip < 5) warn.push('Fiverr tips start at $5.');
+			if (r.method.min && r.avail > 0 && r.avail < r.method.min) {
+				warn.push('That is under the ' + m(r.method.min) + ' minimum for ' + r.method.name + '. It waits in your balance until you have enough to withdraw.');
+			}
+			var w = out(root, 'warn');
+			w.hidden = !warn.length;
+			w.textContent = warn.join(' ');
+		};
+		root.addEventListener('input', update);
+		root.addEventListener('change', update);
+		update();
+	}
+
+
+	initFiverr(document.querySelector('[data-zh-tool="fiverr-fees"]'));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>px to rem converter</title>
+<meta name="description" content="Convert pixels to rem and back at any root font size, or convert a whole CSS snippet at once. Runs in your browser, nothing is sent anywhere.">
+<style>
+html { font-size: 62.5%; }
+body { margin: 0; background: #F5F3EE; color: #5C605A; font: 1.6rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 120rem; margin: 0 auto; padding: 3.2rem 1.6rem 4.8rem; }
+h1 { margin: 0 0 .6rem; font-size: 3.2rem; line-height: 1.15; letter-spacing: -.03em; color: #151815; }
+.lead { max-width: 64ch; margin: 0 0 2.8rem; }
+footer { margin-top: 3.2rem; font-size: 1.4rem; }
+footer a { color: #4A2ED6; }
+/* ZH Tools — uses the site's design tokens (1rem = 10px). */
+.zh-tool {
+	--zt-radius: var(--radius-xl, 2.4rem);
+	--zt-field-radius: var(--radius-m, 1.2rem);
+	--zt-gap: var(--space-l, 2.4rem);
+	font-family: var(--font-body, Inter, system-ui, sans-serif);
+	color: var(--text-body, #5C605A);
+	font-size: var(--text-m, 1.6rem);
+	line-height: 1.5;
+}
+.zh-tool *,
+.zh-tool *::before,
+.zh-tool *::after { box-sizing: border-box; }
+
+.zh-tool__grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+	gap: var(--zt-gap);
+	align-items: start;
+}
+@media (max-width: 991px) {
+	.zh-tool__grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.zh-tool__panel {
+	background: var(--bg-surface, #fff);
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: var(--zt-radius);
+	padding: clamp(2rem, 3vw, 3.6rem);
+	box-shadow: var(--shadow-s, 0 1.2rem 3.2rem rgba(14, 17, 16, .08));
+	display: flex;
+	flex-direction: column;
+	gap: var(--zt-gap);
+	min-width: 0;
+}
+.zh-tool__panel--result {
+	position: sticky;
+	top: calc(var(--header-height, 7.6rem) + 2rem);
+	background: var(--quaternary, #0E1110);
+	border-color: var(--border-dark, #303631);
+	color: var(--light-80, rgba(255, 255, 255, .8));
+	box-shadow: var(--shadow-m, 0 2.4rem 6.4rem -2.4rem rgba(14, 17, 16, .2));
+	background-image: radial-gradient(circle at 90% 0%, var(--primary-40, rgba(107, 78, 255, .4)), transparent 45%);
+}
+@media (max-width: 991px) {
+	.zh-tool__panel--result { position: static; }
+}
+
+/* Form ------------------------------------------------------------------ */
+.zh-tool__group {
+	border: 0;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-m, 1.6rem);
+	min-width: 0;
+}
+.zh-tool__legend {
+	padding: 0;
+	margin-bottom: var(--space-s, 1.2rem);
+	font-size: var(--text-xs, 1.2rem);
+	font-weight: 800;
+	letter-spacing: .12em;
+	text-transform: uppercase;
+	color: var(--primary, #6B4EFF);
+}
+.zh-tool__row {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--space-m, 1.6rem);
+}
+@media (max-width: 560px) {
+	.zh-tool__row { grid-template-columns: minmax(0, 1fr); }
+}
+.zh-tool__field { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.zh-tool__label {
+	font-size: var(--text-s, 1.4rem);
+	font-weight: 700;
+	color: var(--text-title, #151815);
+}
+.zh-tool__input-wrap {
+	display: flex;
+	align-items: center;
+	background: var(--bg-body, #F5F3EE);
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: var(--zt-field-radius);
+	transition: border-color var(--transition-fast, .15s) var(--ease-standard, ease), box-shadow var(--transition-fast, .15s) var(--ease-standard, ease);
+}
+.zh-tool__input-wrap:focus-within {
+	border-color: var(--primary, #6B4EFF);
+	box-shadow: 0 0 0 .4rem var(--primary-10, rgba(107, 78, 255, .1));
+}
+.zh-tool__affix {
+	padding-inline: 1.4rem 0;
+	font-weight: 700;
+	color: var(--text-muted, #777B74);
+}
+.zh-tool__affix:last-child { padding-inline: 0 1.4rem; }
+.zh-tool__input {
+	flex: 1;
+	min-width: 0;
+	width: 100%;
+	height: 4.8rem;
+	padding-inline: 1.4rem;
+	border: 0;
+	background: transparent;
+	font: inherit;
+	font-weight: 600;
+	color: var(--text-title, #151815);
+	outline: none;
+	-moz-appearance: textfield;
+}
+.zh-tool__input::-webkit-outer-spin-button,
+.zh-tool__input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.zh-tool__affix + .zh-tool__input { padding-inline-start: .6rem; }
+select.zh-tool__input { cursor: pointer; padding-inline-end: 1rem; }
+.zh-tool__hint {
+	margin: 0;
+	font-size: var(--text-xs, 1.2rem);
+	line-height: 1.45;
+	color: var(--text-muted, #777B74);
+}
+.zh-tool__check {
+	display: flex;
+	gap: 1.2rem;
+	align-items: flex-start;
+	padding: 1.4rem;
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: var(--zt-field-radius);
+	cursor: pointer;
+	transition: border-color var(--transition-fast, .15s);
+}
+.zh-tool__check:hover { border-color: var(--primary, #6B4EFF); }
+.zh-tool__check input {
+	flex: none;
+	width: 2rem;
+	height: 2rem;
+	margin: .2rem 0 0;
+	accent-color: var(--primary, #6B4EFF);
+}
+.zh-tool__check span { display: flex; flex-direction: column; gap: .2rem; font-size: var(--text-s, 1.4rem); }
+.zh-tool__check strong { color: var(--text-title, #151815); }
+.zh-tool__check small { color: var(--text-muted, #777B74); font-size: var(--text-xs, 1.2rem); }
+
+/* Results ---------------------------------------------------------------- */
+.zh-tool__result-label {
+	margin: 0;
+	font-size: var(--text-xs, 1.2rem);
+	font-weight: 800;
+	letter-spacing: .12em;
+	text-transform: uppercase;
+	color: var(--secondary, #D9FF5C);
+}
+.zh-tool__big {
+	margin: -1.2rem 0 0;
+	font-size: var(--text-6xl, clamp(4.4rem, 5vw, 6.4rem));
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: -0.05em;
+	color: var(--light, #fff);
+	font-variant-numeric: tabular-nums;
+}
+.zh-tool__table { width: 100%; border-collapse: collapse; font-size: var(--text-s, 1.4rem); }
+.zh-tool__table th,
+.zh-tool__table td {
+	padding: 1rem 0;
+	border-bottom: 0.1rem solid var(--light-10, rgba(255, 255, 255, .1));
+	text-align: left;
+	font-weight: 500;
+	vertical-align: top;
+}
+.zh-tool__table td { text-align: right; color: var(--light, #fff); font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 1.2rem; }
+.zh-tool__note {
+	margin: 0;
+	font-size: var(--text-xs, 1.2rem);
+	color: var(--light-60, rgba(255, 255, 255, .6));
+}
+.zh-tool > noscript .zh-tool__note { color: #FF9B8F; margin: 0; font-size: var(--text-s, 1.4rem); }
+
+/* Code output ------------------------------------------------------------ */
+.zh-tool__code-wrap { position: relative; }
+.zh-tool__code {
+	margin: 0;
+	padding: 1.8rem 9rem 1.8rem 1.8rem;
+	border-radius: var(--zt-field-radius);
+	background: var(--light-10, rgba(255, 255, 255, .08));
+	border: 0.1rem solid var(--light-10, rgba(255, 255, 255, .1));
+	white-space: pre-wrap;
+	word-break: break-word;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: var(--text-s, 1.4rem);
+	line-height: 1.6;
+	color: var(--secondary, #D9FF5C);
+}
+.zh-tool__copy {
+	position: absolute;
+	top: 1rem;
+	right: 1rem;
+	padding: .8rem 1.4rem;
+	border: 0;
+	border-radius: var(--radius-full, 999px);
+	background: var(--secondary, #D9FF5C);
+	color: var(--quaternary, #0E1110);
+	font: inherit;
+	font-size: var(--text-xs, 1.2rem);
+	font-weight: 800;
+	cursor: pointer;
+	transition: transform var(--transition-fast, .15s), background var(--transition-fast, .15s);
+}
+.zh-tool__copy:hover { transform: translateY(-.1rem); background: var(--light, #fff); }
+.zh-tool__copy.is-done { background: var(--light, #fff); }
+
+/* clamp() preview -------------------------------------------------------- */
+
+/* clip-path ------------------------------------------------------------- */
+.zh-tool__actions { display: flex; flex-wrap: wrap; gap: 1rem; }
+.zh-tool__btn {
+	padding: 1.1rem 1.8rem;
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: var(--radius-full, 999px);
+	background: transparent;
+	color: var(--text-title, #151815);
+	font: inherit;
+	font-size: var(--text-s, 1.4rem);
+	font-weight: 750;
+	cursor: pointer;
+	transition: background var(--transition-fast, .15s), border-color var(--transition-fast, .15s);
+}
+.zh-tool__btn:hover { background: var(--bg-surface-2, #ECE9E1); border-color: var(--text-title, #151815); }
+
+.zh-tool :focus-visible { outline: .3rem solid var(--secondary, #D9FF5C); outline-offset: .2rem; }
+.zh-tool__panel:not(.zh-tool__panel--result) :focus-visible { outline-color: var(--primary, #6B4EFF); }
+.zh-tool__input:focus-visible { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+	.zh-tool *,
+	.zh-tool *::before,
+	.zh-tool *::after { transition: none !important; }
+}
+
+/* Tool cards (Bricks class portfolio-tool-card__badge): monospace stack set here because the
+   Bricks typography control wraps a font stack in quotes. */
+
+/* px to rem --------------------------------------------------------------- */
+.zh-tool__textarea {
+	width: 100%;
+	padding: 1.4rem;
+	border: 0.1rem solid var(--border-primary, #DADDD5);
+	border-radius: var(--zt-field-radius);
+	background: var(--bg-body, #F5F3EE);
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: var(--text-s, 1.4rem);
+	line-height: 1.6;
+	color: var(--text-title, #151815);
+	resize: vertical;
+	outline: none;
+}
+.zh-tool__textarea:focus {
+	border-color: var(--primary, #6B4EFF);
+	box-shadow: 0 0 0 .4rem var(--primary-10, rgba(107, 78, 255, .1));
+}
+.zh-tool__big--s { font-size: var(--text-4xl, clamp(3.2rem, 3.5vw, 4.4rem)); }
+.zh-tool__table--cols tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.4rem; }
+.zh-tool__table--cols tr { display: flex; justify-content: space-between; }
+.zh-tool__table--cols th,
+.zh-tool__table--cols td { flex: 1; }
+.zh-tool .zh-tool__btn[data-base] { font-size: var(--text-xs, 1.2rem); padding: .9rem 1.4rem; }
+
+/* Contrast checker -------------------------------------------------------- */
+
+/* Shared: controls inside the light form panel --------------------------- */
+.zh-tool__panel--result .zh-tool__field .zh-tool__label { color: var(--light, #fff); }
+
+/* box-shadow ------------------------------------------------------------- */
+
+/* gradient --------------------------------------------------------------- */
+
+/* sparkline -------------------------------------------------------------- */
+.zh-tool__panel--result .zh-tool__code { max-height: 22rem; overflow: auto; }
+
+/* time zone converter ---------------------------------------------------- */
+</style>
+</head>
+<body>
+<main>
+<h1>px to rem converter</h1>
+<p class="lead">Convert pixels to rem and back at any root font size, or convert a whole CSS snippet at once. Runs in your browser, nothing is sent anywhere.</p>
+<div class="zh-tool zh-tool--pxrem" data-zh-tool="px-rem"><div class="zh-tool__grid"><form class="zh-tool__panel" autocomplete="off" onsubmit="return false"><fieldset class="zh-tool__group"><legend class="zh-tool__legend">Root font size</legend><div class="zh-tool__field" data-field="zh-pr-base"><label class="zh-tool__label" for="zh-pr-base">Root font size</label><div class="zh-tool__input-wrap"><input class="zh-tool__input" id="zh-pr-base" name="zh-pr-base" type="number" inputmode="decimal" value="16" min="1" step="any" ><span class="zh-tool__affix" aria-hidden="true">px</span></div></div><div class="zh-tool__actions"><button type="button" class="zh-tool__btn" data-base="16">16px (browser default)</button><button type="button" class="zh-tool__btn" data-base="10">10px (62.5% trick)</button></div></fieldset><fieldset class="zh-tool__group"><legend class="zh-tool__legend">Convert a value</legend><div class="zh-tool__row"><div class="zh-tool__field" data-field="zh-pr-px"><label class="zh-tool__label" for="zh-pr-px">Pixels</label><div class="zh-tool__input-wrap"><input class="zh-tool__input" id="zh-pr-px" name="zh-pr-px" type="number" inputmode="decimal" value="24" step="any" ><span class="zh-tool__affix" aria-hidden="true">px</span></div></div><div class="zh-tool__field" data-field="zh-pr-rem"><label class="zh-tool__label" for="zh-pr-rem">rem</label><div class="zh-tool__input-wrap"><input class="zh-tool__input" id="zh-pr-rem" name="zh-pr-rem" type="number" inputmode="decimal" value="1.5" step="any" ><span class="zh-tool__affix" aria-hidden="true">rem</span></div></div></div><p class="zh-tool__hint">Type in either box. The other one updates.</p></fieldset><fieldset class="zh-tool__group"><legend class="zh-tool__legend">Convert a whole snippet</legend><div class="zh-tool__field"><label class="zh-tool__label" for="zh-pr-css">Paste CSS with px values</label><textarea class="zh-tool__textarea" id="zh-pr-css" rows="7" spellcheck="false">.card {
+  padding: 24px 32px;
+  font-size: 18px;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+}</textarea></div><label class="zh-tool__check"><input type="checkbox" id="zh-pr-keep" checked><span><strong>Keep 1px values</strong><small>Hairline borders usually look best left in px.</small></span></label></fieldset></form><div class="zh-tool__panel zh-tool__panel--result" aria-live="polite"><p class="zh-tool__result-label">Result</p><p class="zh-tool__big zh-tool__big--s" data-out="big">24px = 1.5rem</p><p class="zh-tool__result-label">Converted CSS</p><div class="zh-tool__code-wrap"><pre class="zh-tool__code"><code id="zh-pr-out" data-out="css"></code></pre><button type="button" class="zh-tool__copy" data-copy="zh-pr-out"><span>Copy</span></button></div><p class="zh-tool__result-label">Common sizes</p><table class="zh-tool__table zh-tool__table--cols"><tbody data-out="table"></tbody></table></div></div><noscript><p class="zh-tool__note">This converter needs JavaScript.</p></noscript></div>
+<footer>Made by <a href="https://zeshanhaider.com/">Zeeshan Haider</a>. Hosted version with a guide: <a href="https://zeshanhaider.com/tools/px-to-rem-converter/">zeshanhaider.com/tools/px-to-rem-converter/</a></footer>
+</main>
+<script>
+(() => {
+  // <stdin>
+  var num = function(el, fallback) {
+    var v = parseFloat(el && el.value);
+    return isFinite(v) ? v : fallback || 0;
+  };
+  var trim = function(n, d) {
+    var s = Number(n).toFixed(d === void 0 ? 4 : d);
+    return s.indexOf(".") > -1 ? s.replace(/0+$/, "").replace(/\.$/, "") : s;
+  };
+  var money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  var $$ = function(root, sel) {
+    return Array.prototype.slice.call(root.querySelectorAll(sel));
+  };
+  var out = function(root, key) {
+    return root.querySelector('[data-out="' + key + '"]');
+  };
+  function initCopy(root) {
+    $$(root, "[data-copy]").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        var target = document.getElementById(btn.getAttribute("data-copy"));
+        if (!target) return;
+        var text = target.textContent;
+        var done = function() {
+          var label = btn.querySelector("span");
+          btn.classList.add("is-done");
+          label.textContent = "Copied";
+          setTimeout(function() {
+            btn.classList.remove("is-done");
+            label.textContent = "Copy";
+          }, 1600);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(done, function() {
+            fallbackCopy(text);
+            done();
+          });
+        } else {
+          fallbackCopy(text);
+          done();
+        }
+      });
+    });
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+    } catch (e) {
+    }
+    document.body.removeChild(ta);
+  }
+  function initPxRem(root) {
+    var f = function(id) {
+      return document.getElementById(id);
+    };
+    var px = f("zh-pr-px"), rem = f("zh-pr-rem"), base = f("zh-pr-base");
+    var css = f("zh-pr-css"), keep = f("zh-pr-keep");
+    var sizes = [10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 56, 64, 72, 96];
+    var b = function() {
+      return Math.max(1, num(base, 16));
+    };
+    var renderTable = function() {
+      out(root, "table").innerHTML = sizes.map(function(s) {
+        return '<tr><th scope="row">' + s + "px</th><td>" + trim(s / b()) + "rem</td></tr>";
+      }).join("");
+    };
+    var renderCss = function() {
+      var src = css.value;
+      var res = src.replace(/(-?\d*\.?\d+)px\b/g, function(m, n) {
+        var v = parseFloat(n);
+        if (keep.checked && Math.abs(v) <= 1) return m;
+        return trim(v / b()) + "rem";
+      });
+      out(root, "css").textContent = res;
+    };
+    var fromPx = function() {
+      rem.value = trim(num(px) / b());
+      out(root, "big").textContent = trim(num(px), 2) + "px = " + trim(num(px) / b()) + "rem";
+    };
+    var fromRem = function() {
+      px.value = trim(num(rem) * b(), 2);
+      out(root, "big").textContent = trim(num(rem) * b(), 2) + "px = " + trim(num(rem)) + "rem";
+    };
+    px.addEventListener("input", fromPx);
+    rem.addEventListener("input", fromRem);
+    base.addEventListener("input", function() {
+      fromPx();
+      renderTable();
+      renderCss();
+    });
+    $$(root, "[data-base]").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        base.value = btn.dataset.base;
+        fromPx();
+        renderTable();
+        renderCss();
+      });
+    });
+    css.addEventListener("input", renderCss);
+    keep.addEventListener("change", renderCss);
+    fromPx();
+    renderTable();
+    renderCss();
+  }
+  var TZ_LOCAL = (function() {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    } catch (e) {
+      return "UTC";
+    }
+  })();
+  var inits = { "px-rem": initPxRem };
+  function boot() {
+    $$(document, "[data-zh-tool]").forEach(function(root) {
+      if (root.dataset.ready) return;
+      root.dataset.ready = "1";
+      var fn = inits[root.getAttribute("data-zh-tool")];
+      if (fn) fn(root);
+      initCopy(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+</script>
+</body>
+</html>
