@@ -35,7 +35,7 @@ Marketplace fees change. Each calculator says when its rates were checked.
 
 | Tool | What it does | Hosted |
 |---|---|---|
-| [Audio to text](audio-to-text/) | Speech to text in almost 100 languages. Edit it, then save TXT, SRT or VTT | Coming soon |
+| [Audio to text](audio-to-text/) | Speech to text in almost 100 languages. Edit it, then save TXT, SRT or VTT | [Open](https://zeshanhaider.com/tools/audio-to-text/) |
 
 ## Using a tool
 
