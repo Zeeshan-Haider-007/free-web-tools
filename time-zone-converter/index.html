@@ -4,829 +4,538 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Time zone converter: your time vs theirs</title>
-<meta name="description" content="Convert a time between up to six places, with live clocks, daylight saving handled and a bar that shows when everyone&#x27;s working hours overlap. Runs in your browser, nothing is sent anywhere.">
+<meta name="description" content="See the time in up to six cities at once. Drag one bar to compare, find hours that suit everyone and copy the times to send. Runs in your browser, nothing is sent anywhere.">
 <style>
-/* ZH Tools — uses the site's design tokens (1rem = 10px). */
-.zh-tool {
-	--zt-radius: var(--radius-xl, 2.4rem);
-	--zt-field-radius: var(--radius-m, 1.2rem);
-	--zt-gap: var(--space-l, 2.4rem);
+html { font-size: 62.5%; }
+body { margin: 0; background: #F5F3EE; color: #5C605A; font: 1.6rem/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 120rem; margin: 0 auto; padding: 3.2rem 1.6rem 4.8rem; }
+h1 { margin: 0 0 .6rem; font-size: 3.2rem; line-height: 1.15; letter-spacing: -.03em; color: #151815; }
+.lead { max-width: 64ch; margin: 0 0 2.8rem; }
+footer { margin-top: 3.2rem; font-size: 1.4rem; }
+footer a { color: #4A2ED6; }
+/* Time zone converter. Uses the site's design tokens (1rem = 10px). */
+.zh-tz {
+	--ink: var(--text-title, #151815);
+	--soft: var(--text-body, #5C605A);
+	--quiet: var(--text-muted, #6C706A);
+	--line: var(--border-primary, #DADDD5);
+	--violet: var(--primary, #6B4EFF);
+	--work: var(--secondary, #D9FF5C);
+	--awake: #E4E1D6;
+	--night: var(--tertiary, #153C34);
+	--paper: var(--bg-body, #F5F3EE);
 	font-family: var(--font-body, Inter, system-ui, sans-serif);
-	color: var(--text-body, #5C605A);
 	font-size: var(--text-m, 1.6rem);
 	line-height: 1.5;
+	color: var(--soft);
 }
-.zh-tool *,
-.zh-tool *::before,
-.zh-tool *::after { box-sizing: border-box; }
+.zh-tz *, .zh-tz *::before, .zh-tz *::after { box-sizing: border-box; }
+.zh-tz p, .zh-tz ul { margin: 0; padding: 0; }
+.zh-tz [hidden] { display: none !important; }
+.zh-tz__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.zh-tz__sheet { background: var(--bg-surface, #fff); border-radius: var(--radius-2xl, 3.2rem); padding: clamp(2.4rem, 4.5vw, 5.6rem) clamp(2rem, 4.5vw, 5.6rem); }
 
-.zh-tool__grid {
-	display: grid;
-	grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-	gap: var(--zt-gap);
-	align-items: start;
-}
-@media (max-width: 991px) {
-	.zh-tool__grid { grid-template-columns: minmax(0, 1fr); }
-}
+/* The answer, as a sentence. The height is held so dragging doesn't move the page. */
+.zh-tz__say { min-height: 2.6em; font-size: clamp(2.2rem, 1.5rem + 1.9vw, 3.8rem); line-height: 1.3; letter-spacing: -.03em; font-weight: 600; color: var(--ink); text-wrap: pretty; }
+.zh-tz__say b { font-weight: 700; color: var(--violet); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.zh-tool__panel {
-	background: var(--bg-surface, #fff);
-	border: 0.1rem solid var(--border-primary, #DADDD5);
-	border-radius: var(--zt-radius);
-	padding: clamp(2rem, 3vw, 3.6rem);
-	box-shadow: var(--shadow-s, 0 1.2rem 3.2rem rgba(14, 17, 16, .08));
-	display: flex;
-	flex-direction: column;
-	gap: var(--zt-gap);
-	min-width: 0;
+.zh-tz__btn, .zh-tz__days button {
+	display: inline-flex; align-items: center; justify-content: center; gap: .8rem;
+	min-height: 4.6rem; padding: 0 2rem;
+	border: .15rem solid var(--line); border-radius: 99rem;
+	background: transparent; color: var(--ink);
+	font: inherit; font-size: 1.5rem; font-weight: 700; cursor: pointer;
+	transition: background-color .15s, color .15s, border-color .15s;
 }
-.zh-tool__panel--result {
-	position: sticky;
-	top: calc(var(--header-height, 7.6rem) + 2rem);
-	background: var(--quaternary, #0E1110);
-	border-color: var(--border-dark, #303631);
-	color: var(--light-80, rgba(255, 255, 255, .8));
-	box-shadow: var(--shadow-m, 0 2.4rem 6.4rem -2.4rem rgba(14, 17, 16, .2));
-	background-image: radial-gradient(circle at 90% 0%, var(--primary-40, rgba(107, 78, 255, .4)), transparent 45%);
-}
-@media (max-width: 991px) {
-	.zh-tool__panel--result { position: static; }
-}
+.zh-tz__btn { border-color: var(--ink); }
+.zh-tz__btn:hover, .zh-tz__days button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.zh-tz__days button:hover { border-color: var(--ink); }
+.zh-tz__btn--main { background: var(--violet); border-color: var(--violet); color: #fff; }
+.zh-tz__btn--main:hover { background: var(--primary-dark, #4A2ED6); border-color: var(--primary-dark, #4A2ED6); }
+.zh-tz .zh-tz__btn svg { width: 1.8rem; height: 1.8rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.zh-tz :is(button, summary, input):focus-visible { outline: .3rem solid var(--violet); outline-offset: .3rem; }
 
-/* Form ------------------------------------------------------------------ */
-.zh-tool__group {
-	border: 0;
-	margin: 0;
-	padding: 0;
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-m, 1.6rem);
-	min-width: 0;
-}
-.zh-tool__legend {
-	padding: 0;
-	margin-bottom: var(--space-s, 1.2rem);
-	font-size: var(--text-xs, 1.2rem);
-	font-weight: 800;
-	letter-spacing: .12em;
-	text-transform: uppercase;
-	color: var(--primary, #6B4EFF);
-}
-.zh-tool__row {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: var(--space-m, 1.6rem);
-}
-.zh-tool__row--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (max-width: 560px) {
-	.zh-tool__row,
-	.zh-tool__row--3 { grid-template-columns: minmax(0, 1fr); }
-}
-.zh-tool__field { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
-.zh-tool__field[hidden] { display: none; }
-.zh-tool__label {
-	font-size: var(--text-s, 1.4rem);
-	font-weight: 700;
-	color: var(--text-title, #151815);
-}
-.zh-tool__input-wrap {
-	display: flex;
-	align-items: center;
-	background: var(--bg-body, #F5F3EE);
-	border: 0.1rem solid var(--border-primary, #DADDD5);
-	border-radius: var(--zt-field-radius);
-	transition: border-color var(--transition-fast, .15s) var(--ease-standard, ease), box-shadow var(--transition-fast, .15s) var(--ease-standard, ease);
-}
-.zh-tool__input-wrap:focus-within {
-	border-color: var(--primary, #6B4EFF);
-	box-shadow: 0 0 0 .4rem var(--primary-10, rgba(107, 78, 255, .1));
-}
-.zh-tool__affix {
-	padding-inline: 1.4rem 0;
-	font-weight: 700;
-	color: var(--text-muted, #777B74);
-}
-.zh-tool__affix:last-child { padding-inline: 0 1.4rem; }
-.zh-tool__input {
-	flex: 1;
-	min-width: 0;
-	width: 100%;
-	height: 4.8rem;
-	padding-inline: 1.4rem;
-	border: 0;
-	background: transparent;
-	font: inherit;
-	font-weight: 600;
-	color: var(--text-title, #151815);
-	outline: none;
-	-moz-appearance: textfield;
-}
-.zh-tool__input::-webkit-outer-spin-button,
-.zh-tool__input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.zh-tool__affix + .zh-tool__input { padding-inline-start: .6rem; }
-select.zh-tool__input { cursor: pointer; padding-inline-end: 1rem; }
-.zh-tool__hint {
-	margin: 0;
-	font-size: var(--text-xs, 1.2rem);
-	line-height: 1.45;
-	color: var(--text-muted, #777B74);
-}
-.zh-tool__checks { display: flex; flex-direction: column; gap: var(--space-s, 1.2rem); }
-.zh-tool__check {
-	display: flex;
-	gap: 1.2rem;
-	align-items: flex-start;
-	padding: 1.4rem;
-	border: 0.1rem solid var(--border-primary, #DADDD5);
-	border-radius: var(--zt-field-radius);
-	cursor: pointer;
-	transition: border-color var(--transition-fast, .15s);
-}
-.zh-tool__check:hover { border-color: var(--primary, #6B4EFF); }
-.zh-tool__check input {
-	flex: none;
-	width: 2rem;
-	height: 2rem;
-	margin: .2rem 0 0;
-	accent-color: var(--primary, #6B4EFF);
-}
-.zh-tool__check span { display: flex; flex-direction: column; gap: .2rem; font-size: var(--text-s, 1.4rem); }
-.zh-tool__check strong { color: var(--text-title, #151815); }
-.zh-tool__check small { color: var(--text-muted, #777B74); font-size: var(--text-xs, 1.2rem); }
+.zh-tz__days { display: flex; flex-wrap: wrap; gap: .8rem; margin: clamp(2.4rem, 3vw, 3.2rem) 0 clamp(2.8rem, 3.4vw, 4rem); }
+.zh-tz__pick { position: relative; display: inline-flex; }
+.zh-tz__pick input { position: absolute; inset: auto 0 0 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 
-/* Results ---------------------------------------------------------------- */
-.zh-tool__result-label {
-	margin: 0;
-	font-size: var(--text-xs, 1.2rem);
-	font-weight: 800;
-	letter-spacing: .12em;
-	text-transform: uppercase;
-	color: var(--secondary, #D9FF5C);
-}
-.zh-tool__big {
-	margin: -1.2rem 0 0;
-	font-size: var(--text-6xl, clamp(4.4rem, 5vw, 6.4rem));
-	font-weight: 700;
-	line-height: 1;
-	letter-spacing: -0.05em;
-	color: var(--light, #fff);
-	font-variant-numeric: tabular-nums;
-}
-.zh-tool__big.is-negative { color: #FF9B8F; }
-.zh-tool__stats {
-	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 1rem;
-}
-.zh-tool__stat {
-	display: flex;
-	flex-direction: column;
-	gap: .2rem;
-	padding: 1.2rem 1.4rem;
-	border-radius: var(--zt-field-radius);
-	background: var(--light-10, rgba(255, 255, 255, .08));
-}
-.zh-tool__stat span { font-size: var(--text-2xs, 1.1rem); color: var(--light-60, rgba(255, 255, 255, .6)); }
-.zh-tool__stat strong { font-size: var(--text-l, 1.9rem); color: var(--light, #fff); font-variant-numeric: tabular-nums; }
-@media (max-width: 480px) {
-	.zh-tool__stats { grid-template-columns: minmax(0, 1fr); }
-}
-.zh-tool__table { width: 100%; border-collapse: collapse; font-size: var(--text-s, 1.4rem); }
-.zh-tool__table th,
-.zh-tool__table td {
-	padding: 1rem 0;
-	border-bottom: 0.1rem solid var(--light-10, rgba(255, 255, 255, .1));
-	text-align: left;
-	font-weight: 500;
-	vertical-align: top;
-}
-.zh-tool__table td { text-align: right; color: var(--light, #fff); font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 1.2rem; }
-.zh-tool__table tr.is-strong th,
-.zh-tool__table tr.is-strong td { font-weight: 800; color: var(--light, #fff); }
-.zh-tool__table tr[hidden] { display: none; }
-.zh-tool__muted { color: var(--light-60, rgba(255, 255, 255, .6)); font-weight: 500; }
-.zh-tool__note {
-	margin: 0;
-	font-size: var(--text-xs, 1.2rem);
-	color: var(--light-60, rgba(255, 255, 255, .6));
-}
-.zh-tool > noscript .zh-tool__note,
-.zh-tool__error { color: #FF9B8F; margin: 0; font-size: var(--text-s, 1.4rem); }
+/* Places */
+.zh-tz__places { display: grid; gap: clamp(2.6rem, 3vw, 3.6rem); }
+.zh-tz__head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 1.2rem; margin-bottom: 1.2rem; }
+.zh-tz__name { justify-self: start; display: inline-flex; align-items: center; gap: .8rem; max-width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: clamp(1.8rem, 1.6rem + .5vw, 2.2rem); font-weight: 700; letter-spacing: -.02em; line-height: 1.3; text-align: left; cursor: pointer; }
+.zh-tz__name:hover { color: var(--violet); }
+.zh-tz .zh-tz__name svg { flex: none; width: 1.3rem; height: .9rem; min-width: 0; font-size: 1.3rem; fill: none; stroke: var(--violet); stroke-width: 2; stroke-linecap: round; }
+.zh-tz__sub { grid-row: 2; font-size: 1.4rem; color: var(--quiet); }
+.zh-tz__time { grid-row: 1 / 3; grid-column: 2; font-size: clamp(2.6rem, 2rem + 1.8vw, 4rem); font-weight: 700; line-height: 1; letter-spacing: -.04em; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.zh-tz__x { grid-row: 1 / 3; grid-column: 3; display: grid; place-items: center; width: 4.4rem; height: 4.4rem; margin-right: -1rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--quiet); cursor: pointer; }
+.zh-tz__x:hover { background: var(--paper); color: var(--ink); }
+.zh-tz .zh-tz__x svg { width: 2rem; height: 2rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 
-/* Code output ------------------------------------------------------------ */
-.zh-tool__code-wrap { position: relative; }
-.zh-tool__code {
-	margin: 0;
-	padding: 1.8rem 9rem 1.8rem 1.8rem;
-	border-radius: var(--zt-field-radius);
-	background: var(--light-10, rgba(255, 255, 255, .08));
-	border: 0.1rem solid var(--light-10, rgba(255, 255, 255, .1));
-	white-space: pre-wrap;
-	word-break: break-word;
-	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-	font-size: var(--text-s, 1.4rem);
-	line-height: 1.6;
-	color: var(--secondary, #D9FF5C);
-}
-.zh-tool__copy {
-	position: absolute;
-	top: 1rem;
-	right: 1rem;
-	padding: .8rem 1.4rem;
-	border: 0;
-	border-radius: var(--radius-full, 999px);
-	background: var(--secondary, #D9FF5C);
-	color: var(--quaternary, #0E1110);
-	font: inherit;
-	font-size: var(--text-xs, 1.2rem);
-	font-weight: 800;
-	cursor: pointer;
-	transition: transform var(--transition-fast, .15s), background var(--transition-fast, .15s);
-}
-.zh-tool__copy:hover { transform: translateY(-.1rem); background: var(--light, #fff); }
-.zh-tool__copy.is-done { background: var(--light, #fff); }
+/* The day as hours. Drag anywhere on it. */
+.zh-tz__strip { position: relative; display: flex; gap: .2rem; height: 5.2rem; cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.zh-tz__strip > i { flex: 1; border-radius: .5rem; background: var(--awake); }
+.zh-tz__strip > .is-work { background: var(--work); }
+.zh-tz__strip > .is-night { background: var(--night); }
+.zh-tz__strip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.zh-tz__strip:has(:focus-visible) { outline: .3rem solid var(--violet); outline-offset: .8rem; border-radius: .5rem; }
+.zh-tz__mark { position: absolute; top: -.6rem; bottom: -.6rem; width: .5rem; margin-left: -.25rem; border-radius: 1rem; background: var(--violet); box-shadow: 0 0 0 .25rem var(--bg-surface, #fff); pointer-events: none; }
+.zh-tz__place:first-child .zh-tz__mark::after { content: ""; position: absolute; left: 50%; top: 50%; width: 3.4rem; height: 3.4rem; translate: -50% -50%; border-radius: 50%; border: .25rem solid var(--bg-surface, #fff); background: var(--violet) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 7-5 5 5 5M16 7l5 5-5 5'/%3E%3C/svg%3E") center / 2rem no-repeat; }
+.zh-tz__ticks { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); margin-top: .9rem; font-size: 1.3rem; color: var(--quiet); font-variant-numeric: tabular-nums; }
 
-/* Shared: controls inside the light form panel --------------------------- */
-.zh-tool__panel:not(.zh-tool__panel--result) .zh-tool__slider .zh-tool__label { color: var(--text-title, #151815); }
-.zh-tool__panel:not(.zh-tool__panel--result) .zh-tool__range { accent-color: var(--primary, #6B4EFF); }
-.zh-tool__slider[hidden] { display: none; }
-.zh-tool__sr {
-	position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-	overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
-}
-.zh-tool__btn--s { padding: .7rem 1.2rem; font-size: var(--text-xs, 1.2rem); }
-.zh-tool__swatch--wide { width: 100%; }
-.zh-tool__panel--result .zh-tool__field .zh-tool__label { color: var(--light, #fff); }
+.zh-tz__under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.6rem 2.4rem; margin-top: clamp(2.8rem, 3.2vw, 3.6rem); }
+.zh-tz__key { display: flex; flex-wrap: wrap; gap: .6rem 2rem; list-style: none; font-size: 1.4rem; }
+.zh-tz__key li { display: inline-flex; align-items: center; gap: .8rem; }
+.zh-tz__key li::before { content: ""; width: 1.6rem; height: 1.6rem; border-radius: .4rem; background: var(--awake); }
+.zh-tz__key .is-work::before { background: var(--work); }
+.zh-tz__key .is-night::before { background: var(--night); }
 
-.zh-tool__icon-btn {
-	width: 3.6rem; height: 3.6rem; padding: 0;
-	border: 0.1rem solid var(--border-primary, #DADDD5);
-	border-radius: 50%;
-	background: transparent;
-	color: var(--text-title, #151815);
-	font-size: 2rem; line-height: 1;
-	cursor: pointer;
-}
-.zh-tool__icon-btn:hover { background: var(--bg-surface-2, #ECE9E1); }
-/* time zone converter ---------------------------------------------------- */
-.zh-tool__tz-places { display: flex; flex-direction: column; gap: var(--space-m, 1.6rem); }
-.zh-tool__tz-place { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
-.zh-tool__tz-line { display: flex; align-items: center; gap: 1rem; min-width: 0; }
-.zh-tool__tz-line .zh-tool__input-wrap { flex: 1; min-width: 0; }
-.zh-tool__tz-line .zh-tool__icon-btn {
-	flex: none;
-	display: inline-flex; align-items: center; justify-content: center;
-	width: 4.8rem; height: 4.8rem;
-	color: var(--text-muted, #777B74);
-	transition: background var(--transition-fast, .15s), border-color var(--transition-fast, .15s), color var(--transition-fast, .15s);
-}
-.zh-tool__tz-line .zh-tool__icon-btn:hover { color: var(--text-title, #151815); border-color: var(--text-title, #151815); }
-.zh-tool__tz-line .zh-tool__icon-btn svg { width: 1.8rem; height: 1.8rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
-.zh-tool__tz-line .zh-tool__icon-btn[hidden],
-.zh-tool--timezones .zh-tool__btn[hidden],
-.zh-tool--timezones .zh-tool__hint[hidden] { display: none; }
-.zh-tool__tz-sub,
-.zh-tool__tz-overlap { margin: -1.2rem 0 0; font-size: var(--text-s, 1.4rem); }
-.zh-tool__tz-sub { color: var(--light-60, rgba(255, 255, 255, .6)); }
-.zh-tool__tz-sub:empty { display: none; }
-.zh-tool__tz-overlap { color: var(--light, #fff); }
-.zh-tool__tz-meta { display: block; margin-top: .2rem; font-size: var(--text-xs, 1.2rem); }
-.zh-tool--timezones .zh-tool__table th { overflow-wrap: anywhere; }
-.zh-tool__tz-bars { display: flex; flex-direction: column; gap: .8rem; }
-.zh-tool__tz-bars[hidden] { display: none; }
-.zh-tool__tz-row { display: grid; grid-template-columns: 9.6rem minmax(0, 1fr); align-items: center; gap: 1rem; }
-.zh-tool__tz-name {
-	overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-	font-size: var(--text-xs, 1.2rem); color: var(--light-60, rgba(255, 255, 255, .6));
-}
-.zh-tool__tz-track {
-	position: relative; height: 1.4rem; overflow: hidden;
-	border-radius: var(--radius-full, 999px);
-	background: var(--light-10, rgba(255, 255, 255, .08));
-}
-.zh-tool__tz-seg { position: absolute; top: 0; bottom: 0; background: var(--primary, #6B4EFF); }
-.zh-tool__tz-row.is-overlap .zh-tool__tz-seg { background: var(--secondary, #D9FF5C); }
-.zh-tool__tz-row.is-overlap .zh-tool__tz-name { color: var(--secondary, #D9FF5C); font-weight: 800; }
-.zh-tool__tz-now { position: absolute; top: 0; bottom: 0; width: .2rem; margin-left: -.1rem; background: var(--light, #fff); }
-.zh-tool__tz-track--ticks { height: 1.6rem; overflow: visible; background: none; border-radius: 0; }
-.zh-tool__tz-track--ticks span {
-	position: absolute; top: 0;
-	font-size: var(--text-2xs, 1.1rem); color: var(--light-60, rgba(255, 255, 255, .6)); font-variant-numeric: tabular-nums;
-}
-@media (max-width: 480px) {
-	.zh-tool__tz-row { grid-template-columns: 7.2rem minmax(0, 1fr); }
-}
+.zh-tz__best { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.6rem 2.4rem; margin-top: 3.2rem; padding: 2.4rem clamp(2rem, 2.4vw, 2.8rem); border-radius: 2rem; background: var(--paper); }
+.zh-tz__best p { flex: 1 1 32rem; font-size: 1.7rem; }
+.zh-tz__best strong { display: block; font-size: 2rem; letter-spacing: -.02em; color: var(--ink); }
 
-.zh-tool--timezones .zh-tool__code code{white-space:pre-wrap;word-break:break-all}
-html{font-size:62.5%}body{margin:0;background:#f5f3ee;color:#151815;font:1.6rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:1100px;margin:0 auto;padding:2.4rem 1.6rem 4rem}h1{font-size:2.8rem;line-height:1.2;margin:0 0 .4rem}.lead{margin:0 0 2rem;color:#555}
-footer{text-align:center;font-size:1.4rem;color:#666;padding:0 1.6rem 3.2rem}footer a{color:#6b4eff}
-.zh-tool__panel--result{background-image:none}
-.zh-tool__actions { display: flex; flex-wrap: wrap; gap: 1rem; }
-.zh-tool__actions[hidden] { display: none; }
-.zh-tool__btn {
-	padding: 1.1rem 1.8rem;
-	border: 0.1rem solid var(--border-primary, #DADDD5);
-	border-radius: var(--radius-full, 999px);
-	background: transparent;
-	color: var(--text-title, #151815);
-	font: inherit;
-	font-size: var(--text-s, 1.4rem);
-	font-weight: 750;
-	cursor: pointer;
-	transition: background var(--transition-fast, .15s), border-color var(--transition-fast, .15s);
+.zh-tz__send { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 3.2rem; }
+.zh-tz__more { margin-left: auto; }
+.zh-tz__more[open] { flex-basis: 100%; margin: 1rem 0 0; }
+.zh-tz__more summary { display: inline-block; padding: 1rem 0; font-size: 1.5rem; font-weight: 700; color: var(--ink); text-decoration: underline; text-underline-offset: .3em; cursor: pointer; list-style: none; }
+.zh-tz__more summary::-webkit-details-marker { display: none; }
+.zh-tz__options { display: flex; flex-wrap: wrap; align-items: center; gap: 1.6rem 4rem; padding-top: 1rem; }
+.zh-tz__hours { display: flex; align-items: center; gap: .8rem; color: var(--ink); }
+.zh-tz__hours span { margin-right: .6rem; }
+.zh-tz__hours output { min-width: 8.4rem; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.zh-tz__hours button { display: grid; place-items: center; width: 4.4rem; height: 4.4rem; padding: 0; border: .15rem solid var(--line); border-radius: 50%; background: none; color: var(--ink); font: inherit; font-size: 2rem; line-height: 1; cursor: pointer; }
+.zh-tz__hours button:hover { border-color: var(--ink); }
+.zh-tz__check { display: inline-flex; align-items: center; gap: 1rem; min-height: 4.4rem; color: var(--ink); cursor: pointer; }
+.zh-tz__check input { width: 2.2rem; height: 2.2rem; margin: 0; accent-color: var(--violet); }
+.zh-tz__done { min-height: 1.5em; margin-top: 1.4rem !important; font-size: 1.5rem; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* City menu */
+.zh-tz__menu { position: absolute; inset: auto; width: min(40rem, calc(100vw - 3.2rem)); margin: 0; padding: .8rem; border: .1rem solid var(--line); border-radius: 2rem; background: var(--bg-surface, #fff); color: var(--ink); font-size: 1.6rem; box-shadow: 0 2.4rem 5.6rem -1.6rem rgba(14, 17, 16, .32); overflow: hidden; }
+.zh-tz__find { position: relative; margin-bottom: .6rem; }
+.zh-tz .zh-tz__find svg { position: absolute; left: 1.4rem; top: 50%; width: 1.8rem; height: 1.8rem; translate: 0 -50%; fill: none; stroke: var(--quiet); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.zh-tz__find input { width: 100%; height: 4.8rem; padding: 0 1.4rem 0 4.2rem; border: .15rem solid transparent; border-radius: 1.4rem; background: var(--paper); color: var(--ink); font: inherit; outline: none; box-shadow: none; }
+.zh-tz__find input:is(:focus, :focus-visible) { border-color: var(--violet); outline: none; }
+.zh-tz__find input::placeholder { color: var(--quiet); opacity: 1; }
+.zh-tz__list { max-height: min(34rem, 46vh); overflow-y: auto; overscroll-behavior: contain; outline: none; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.zh-tz__opt { display: flex; align-items: center; gap: 1.2rem; min-height: 5.2rem; padding: .6rem 1.4rem; border-radius: 1.2rem; line-height: 1.35; cursor: pointer; }
+.zh-tz__opt span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.zh-tz__opt small { display: block; font-size: 1.3rem; color: var(--quiet); }
+.zh-tz__opt time { font-size: 1.4rem; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.zh-tz__opt.is-at { background: var(--paper); }
+.zh-tz__none { padding: 1.6rem 1.4rem !important; color: var(--soft); }
+
+@media (max-width: 640px) {
+	.zh-tz__say { min-height: 3.9em; }
+	.zh-tz__sub { grid-column: 1 / -1; }
+	.zh-tz__time, .zh-tz__x { grid-row: 1; }
+	.zh-tz__days { flex-wrap: nowrap; overflow-x: auto; margin-inline: -2rem; padding: .4rem 2rem; scrollbar-width: none; }
+	.zh-tz__days > * { flex: none; }
+	.zh-tz__strip { gap: .1rem; height: 5.6rem; }
+	.zh-tz__strip > i { border-radius: .3rem; }
+	.zh-tz__x { width: 3.6rem; }
+	.zh-tz__send > .zh-tz__btn, .zh-tz__best .zh-tz__btn { flex: 1 1 100%; }
+	.zh-tz__hours span { min-width: 10.4rem; }
+	.zh-tz__more { margin: 0; }
 }
-.zh-tool__btn:hover { background: var(--bg-surface-2, #ECE9E1); border-color: var(--text-title, #151815); }
+@media (prefers-reduced-motion: reduce) { .zh-tz * { transition: none !important; } }
 </style>
 </head>
 <body>
 <main>
 <h1>Time zone converter: your time vs theirs</h1>
-<p class="lead">Convert a time between up to six places, with live clocks, daylight saving handled and a bar that shows when everyone&#x27;s working hours overlap. Runs in your browser, nothing is sent anywhere.</p>
-<div class="zh-tool zh-tool--timezones" data-zh-tool="timezones"><div class="zh-tool__grid"><form class="zh-tool__panel" autocomplete="off" onsubmit="return false"><fieldset class="zh-tool__group"><legend class="zh-tool__legend">Places</legend><div class="zh-tool__tz-places" data-out="places"></div><div class="zh-tool__actions"><button type="button" class="zh-tool__btn" data-act="addplace">Add a place</button></div></fieldset><fieldset class="zh-tool__group"><legend class="zh-tool__legend">Date and time</legend><div class="zh-tool__row"><div class="zh-tool__field"><label class="zh-tool__label" for="zh-tz-date">Date</label><div class="zh-tool__input-wrap"><input class="zh-tool__input" id="zh-tz-date" type="date"></div></div><div class="zh-tool__field"><label class="zh-tool__label" for="zh-tz-time">Time</label><div class="zh-tool__input-wrap"><input class="zh-tool__input" id="zh-tz-time" type="time" step="60"></div></div></div><div class="zh-tool__field"><label class="zh-tool__label" for="zh-tz-from">This time is in</label><div class="zh-tool__input-wrap zh-tool__input-wrap--select"><select class="zh-tool__input" id="zh-tz-from" name="zh-tz-from"></select></div><p class="zh-tool__hint">Pick the place whose clock you typed the time in.</p></div><div class="zh-tool__actions"><button type="button" class="zh-tool__btn" data-act="now">Back to the current time</button></div><p class="zh-tool__hint" data-out="livehint">Showing the current time. The clocks keep running until you change the date or time.</p></fieldset><fieldset class="zh-tool__group"><legend class="zh-tool__legend">Working hours</legend><div class="zh-tool__row"><div class="zh-tool__field"><label class="zh-tool__label" for="zh-tz-start">Start</label><div class="zh-tool__input-wrap"><input class="zh-tool__input" id="zh-tz-start" type="time" step="1800" value="09:00"></div></div><div class="zh-tool__field"><label class="zh-tool__label" for="zh-tz-end">End</label><div class="zh-tool__input-wrap"><input class="zh-tool__input" id="zh-tz-end" type="time" step="1800" value="17:00"></div></div></div><p class="zh-tool__hint">Same local hours for every place. Used for the overlap bar.</p><div class="zh-tool__checks"><label class="zh-tool__check"><input type="checkbox" id="zh-tz-24" name="zh-tz-24"><span><strong>24-hour clock</strong><small>Show 21:00 instead of 9:00 PM.</small></span></label></div></fieldset></form><div class="zh-tool__panel zh-tool__panel--result" aria-live="polite"><p class="zh-tool__result-label" data-out="biglabel">Time there</p><p class="zh-tool__big" data-out="big">–</p><p class="zh-tool__tz-sub" data-out="bigsub"></p><table class="zh-tool__table"><tbody data-out="table"></tbody></table><p class="zh-tool__result-label">Working hours overlap</p><p class="zh-tool__tz-overlap" data-out="overlap"></p><div class="zh-tool__tz-bars" data-out="bars" aria-hidden="true"></div><p class="zh-tool__result-label">Share these places</p><div class="zh-tool__code-wrap"><pre class="zh-tool__code"><code id="zh-tz-link" data-out="link"></code></pre><button type="button" class="zh-tool__copy" data-copy="zh-tz-link"><span>Copy</span></button></div><p class="zh-tool__note">Uses your browser's time zone database, so daylight saving is applied for the date you pick. Weekends and public holidays are not taken into account.</p></div></div><noscript><p class="zh-tool__note">This converter needs JavaScript.</p></noscript></div>
+<p class="lead">See the time in up to six cities at once. Drag one bar to compare, find hours that suit everyone and copy the times to send.</p>
+<div class="zh-tz" data-zh-tz>
+	<div class="zh-tz__sheet">
+		<p class="zh-tz__say" data-el="say"></p>
+		<p class="zh-tz__sr" data-el="live" aria-live="polite" aria-atomic="true"></p>
+
+		<div class="zh-tz__days" data-el="days" role="group" aria-label="Day"></div>
+
+		<div class="zh-tz__places" data-el="places"></div>
+
+		<div class="zh-tz__under">
+			<button type="button" class="zh-tz__btn" data-el="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a city</button>
+			<ul class="zh-tz__key"><li class="is-work">Office hours</li><li class="is-awake">Awake</li><li class="is-night">Asleep</li></ul>
+		</div>
+
+		<div class="zh-tz__best" data-el="best"><p data-el="besttext"></p><button type="button" class="zh-tz__btn" data-el="jump"></button></div>
+
+		<div class="zh-tz__send">
+			<button type="button" class="zh-tz__btn zh-tz__btn--main" data-el="copy">Copy times to send</button>
+			<button type="button" class="zh-tz__btn" data-el="link">Copy a link to this</button>
+			<details class="zh-tz__more">
+				<summary>Options</summary>
+				<div class="zh-tz__options">
+					<div class="zh-tz__hours" role="group" aria-label="Office hours start"><span>Office opens</span><button type="button" data-step="start" data-by="-30" aria-label="Open earlier">&minus;</button><output data-el="start"></output><button type="button" data-step="start" data-by="30" aria-label="Open later">+</button></div>
+					<div class="zh-tz__hours" role="group" aria-label="Office hours end"><span>Office closes</span><button type="button" data-step="end" data-by="-30" aria-label="Close earlier">&minus;</button><output data-el="end"></output><button type="button" data-step="end" data-by="30" aria-label="Close later">+</button></div>
+					<label class="zh-tz__check"><input type="checkbox" data-el="h24"> 24-hour clock</label>
+				</div>
+			</details>
+		</div>
+		<p class="zh-tz__done" data-el="done" role="status"></p>
+	</div>
+	<noscript><p>This converter needs JavaScript to read the time zones in your browser.</p></noscript>
+</div>
+<footer>Made by <a href="https://zeshanhaider.com/">Zeeshan Haider</a>. Hosted version with a guide: <a href="https://zeshanhaider.com/tools/time-zone-converter/">zeshanhaider.com/tools/time-zone-converter/</a></footer>
 </main>
-<footer>Made by <a href="https://zeshanhaider.com/">Zeeshan Haider</a> · <a href="https://zeshanhaider.com/tools/time-zone-converter/">zeshanhaider.com/tools/time-zone-converter/</a></footer>
 <script>
-/* ZH Tools: calculators and CSS generators for zeshanhaider.com/tools/.
- * Runs entirely in the browser. No dependencies. */
+/* Time zone converter for zeshanhaider.com/tools/time-zone-converter/.
+ * All times come from the browser's own time zone database (Intl). Nothing is sent anywhere. */
 (function () {
 	'use strict';
 
-	var num = function (el, fallback) {
-		var v = parseFloat(el && el.value);
-		return isFinite(v) ? v : (fallback || 0);
-	};
-	var trim = function (n, d) {
-		var s = Number(n).toFixed(d === undefined ? 4 : d);
-		return s.indexOf('.') > -1 ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
-	};
-	var money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-	var $ = function (root, sel) { return root.querySelector(sel); };
-	var $$ = function (root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); };
-	var out = function (root, key) { return root.querySelector('[data-out="' + key + '"]'); };
+	var MIN = 60000, DAY = 86400000, MAX = 6, WAKE = 7 * 60, SLEEP = 22 * 60;
+	// City, zone, country. Several cities can share a zone.
+	var CITIES = 'New York|America/New_York|United States;Los Angeles|America/Los_Angeles|United States;Chicago|America/Chicago|United States;Houston|America/Chicago|United States;Dallas|America/Chicago|United States;Miami|America/New_York|United States;Boston|America/New_York|United States;Atlanta|America/New_York|United States;Washington DC|America/New_York|United States;San Francisco|America/Los_Angeles|United States;Seattle|America/Los_Angeles|United States;Las Vegas|America/Los_Angeles|United States;Denver|America/Denver|United States;Phoenix|America/Phoenix|United States;Anchorage|America/Anchorage|United States;Honolulu|Pacific/Honolulu|United States;London|Europe/London|United Kingdom;Manchester|Europe/London|United Kingdom;Edinburgh|Europe/London|United Kingdom;Dublin|Europe/Dublin|Ireland;Toronto|America/Toronto|Canada;Montreal|America/Toronto|Canada;Vancouver|America/Vancouver|Canada;Calgary|America/Edmonton|Canada;Edmonton|America/Edmonton|Canada;Karachi|Asia/Karachi|Pakistan;Lahore|Asia/Karachi|Pakistan;Islamabad|Asia/Karachi|Pakistan;Delhi|Asia/Kolkata|India;Mumbai|Asia/Kolkata|India;Bangalore|Asia/Kolkata|India;Kolkata|Asia/Kolkata|India;Dhaka|Asia/Dhaka|Bangladesh;Kathmandu|Asia/Kathmandu|Nepal;Colombo|Asia/Colombo|Sri Lanka;Dubai|Asia/Dubai|United Arab Emirates;Abu Dhabi|Asia/Dubai|United Arab Emirates;Riyadh|Asia/Riyadh|Saudi Arabia;Jeddah|Asia/Riyadh|Saudi Arabia;Doha|Asia/Qatar|Qatar;Kuwait City|Asia/Kuwait|Kuwait;Tehran|Asia/Tehran|Iran;Istanbul|Europe/Istanbul|Turkey;Jerusalem|Asia/Jerusalem|Israel;Cairo|Africa/Cairo|Egypt;Lagos|Africa/Lagos|Nigeria;Nairobi|Africa/Nairobi|Kenya;Johannesburg|Africa/Johannesburg|South Africa;Casablanca|Africa/Casablanca|Morocco;Paris|Europe/Paris|France;Berlin|Europe/Berlin|Germany;Munich|Europe/Berlin|Germany;Amsterdam|Europe/Amsterdam|Netherlands;Brussels|Europe/Brussels|Belgium;Madrid|Europe/Madrid|Spain;Lisbon|Europe/Lisbon|Portugal;Rome|Europe/Rome|Italy;Zurich|Europe/Zurich|Switzerland;Vienna|Europe/Vienna|Austria;Stockholm|Europe/Stockholm|Sweden;Oslo|Europe/Oslo|Norway;Copenhagen|Europe/Copenhagen|Denmark;Helsinki|Europe/Helsinki|Finland;Warsaw|Europe/Warsaw|Poland;Prague|Europe/Prague|Czechia;Athens|Europe/Athens|Greece;Bucharest|Europe/Bucharest|Romania;Moscow|Europe/Moscow|Russia;Singapore|Asia/Singapore|Singapore;Kuala Lumpur|Asia/Kuala_Lumpur|Malaysia;Bangkok|Asia/Bangkok|Thailand;Jakarta|Asia/Jakarta|Indonesia;Manila|Asia/Manila|Philippines;Hong Kong|Asia/Hong_Kong|Hong Kong;Beijing|Asia/Shanghai|China;Shanghai|Asia/Shanghai|China;Taipei|Asia/Taipei|Taiwan;Seoul|Asia/Seoul|South Korea;Tokyo|Asia/Tokyo|Japan;Perth|Australia/Perth|Australia;Adelaide|Australia/Adelaide|Australia;Brisbane|Australia/Brisbane|Australia;Sydney|Australia/Sydney|Australia;Melbourne|Australia/Melbourne|Australia;Auckland|Pacific/Auckland|New Zealand;Mexico City|America/Mexico_City|Mexico;Bogota|America/Bogota|Colombia;Lima|America/Lima|Peru;Santiago|America/Santiago|Chile;São Paulo|America/Sao_Paulo|Brazil;Buenos Aires|America/Argentina/Buenos_Aires|Argentina;UTC|UTC|Universal time (GMT)'
+		.split(';').map(function (r) { r = r.split('|'); return { v: r[0], zone: r[1], land: r[2] }; });
 
-	/* Copy buttons ------------------------------------------------------- */
-	function initCopy(root) {
-		$$(root, '[data-copy]').forEach(function (btn) {
-			btn.addEventListener('click', function () {
-				var target = document.getElementById(btn.getAttribute('data-copy'));
-				if (!target) return;
-				var text = target.textContent;
-				var done = function () {
-					var label = btn.querySelector('span');
-					btn.classList.add('is-done');
-					label.textContent = 'Copied';
-					setTimeout(function () { btn.classList.remove('is-done'); label.textContent = 'Copy'; }, 1600);
-				};
-				if (navigator.clipboard && window.isSecureContext) {
-					navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
-				} else {
-					fallbackCopy(text); done();
-				}
-			});
-		});
+	/* Time zone maths ------------------------------------------------------ */
+	var cache = {};
+	function fmt(zone, key, opts) {
+		var k = zone + key;
+		if (!cache[k]) { opts.timeZone = zone; cache[k] = new Intl.DateTimeFormat('en-US', opts); }
+		return cache[k];
 	}
-	function fallbackCopy(text) {
-		var ta = document.createElement('textarea');
-		ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-		document.body.appendChild(ta); ta.select();
-		try { document.execCommand('copy'); } catch (e) { /* ignore */ }
-		document.body.removeChild(ta);
-	}
-
-	/* Time zone converter ------------------------------------------------ */
-	// Everything comes from the browser's own time zone database (Intl API).
-	var TZ_CITIES = [
-		['Honolulu', 'Pacific/Honolulu'], ['Anchorage', 'America/Anchorage'], ['Los Angeles', 'America/Los_Angeles'],
-		['Vancouver', 'America/Vancouver'], ['Phoenix', 'America/Phoenix'], ['Denver', 'America/Denver'],
-		['Chicago', 'America/Chicago'], ['Mexico City', 'America/Mexico_City'], ['New York', 'America/New_York'],
-		['Toronto', 'America/Toronto'], ['São Paulo', 'America/Sao_Paulo'], ['Buenos Aires', 'America/Argentina/Buenos_Aires'],
-		['UTC', 'UTC'], ['London', 'Europe/London'], ['Dublin', 'Europe/Dublin'], ['Lisbon', 'Europe/Lisbon'],
-		['Lagos', 'Africa/Lagos'], ['Paris', 'Europe/Paris'], ['Berlin', 'Europe/Berlin'], ['Amsterdam', 'Europe/Amsterdam'],
-		['Madrid', 'Europe/Madrid'], ['Rome', 'Europe/Rome'], ['Stockholm', 'Europe/Stockholm'], ['Warsaw', 'Europe/Warsaw'],
-		['Cairo', 'Africa/Cairo'], ['Johannesburg', 'Africa/Johannesburg'], ['Athens', 'Europe/Athens'],
-		['Istanbul', 'Europe/Istanbul'], ['Nairobi', 'Africa/Nairobi'], ['Moscow', 'Europe/Moscow'], ['Riyadh', 'Asia/Riyadh'],
-		['Tehran', 'Asia/Tehran'], ['Dubai', 'Asia/Dubai'], ['Karachi', 'Asia/Karachi'], ['Lahore', 'Asia/Karachi'],
-		['Islamabad', 'Asia/Karachi'], ['Delhi', 'Asia/Kolkata'], ['Mumbai', 'Asia/Kolkata'], ['Kathmandu', 'Asia/Kathmandu'],
-		['Dhaka', 'Asia/Dhaka'], ['Bangkok', 'Asia/Bangkok'], ['Jakarta', 'Asia/Jakarta'], ['Singapore', 'Asia/Singapore'],
-		['Kuala Lumpur', 'Asia/Kuala_Lumpur'], ['Manila', 'Asia/Manila'], ['Hong Kong', 'Asia/Hong_Kong'],
-		['Beijing', 'Asia/Shanghai'], ['Taipei', 'Asia/Taipei'], ['Seoul', 'Asia/Seoul'], ['Tokyo', 'Asia/Tokyo'],
-		['Perth', 'Australia/Perth'], ['Adelaide', 'Australia/Adelaide'], ['Brisbane', 'Australia/Brisbane'],
-		['Sydney', 'Australia/Sydney'], ['Melbourne', 'Australia/Melbourne'], ['Auckland', 'Pacific/Auckland']
-	];
-	var tzFmt = {};
-	function tzFormatter(locale, zone, opts) {
-		var k = locale + '|' + zone + '|' + JSON.stringify(opts);
-		if (!tzFmt[k]) {
-			var o = { timeZone: zone };
-			Object.keys(opts).forEach(function (x) { o[x] = opts[x]; });
-			tzFmt[k] = new Intl.DateTimeFormat(locale, o);
-		}
-		return tzFmt[k];
-	}
-	function tzValid(zone) {
-		try { new Intl.DateTimeFormat('en-US', { timeZone: zone }); return true; } catch (e) { return false; }
-	}
-	// Wall-clock parts of an instant in a zone.
-	function tzParts(zone, ms) {
+	function valid(zone) { try { new Intl.DateTimeFormat('en-US', { timeZone: zone }); return true; } catch (e) { return false; } }
+	// Minutes ahead of UTC at an instant, daylight saving included, in milliseconds.
+	function offset(zone, ms) {
 		var p = {};
-		tzFormatter('en-US', zone, { hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
-			.formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
-		return { y: +p.year, mo: +p.month, d: +p.day, h: (+p.hour) % 24, mi: +p.minute };
+		fmt(zone, 'o', { hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
+			.formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = +x.value; });
+		return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute) - Math.floor(ms / MIN) * MIN) / MIN) * MIN;
 	}
-	// Minutes ahead of UTC at that instant (daylight saving included).
-	function tzOffset(zone, ms) {
-		var p = tzParts(zone, ms);
-		return Math.round((Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi) - Math.floor(ms / 60000) * 60000) / 60000);
+	// "wall" is a clock reading written as if it were UTC.
+	function toUtc(zone, wall) {
+		var guess = wall - offset(zone, wall);
+		return wall - offset(zone, guess);
 	}
-	// A wall-clock time in a zone, as a UTC instant.
-	function tzToUtc(zone, y, mo, d, h, mi) {
-		var wall = Date.UTC(y, mo - 1, d, h, mi);
-		var off = tzOffset(zone, wall);
-		var utc = wall - off * 60000;
-		var off2 = tzOffset(zone, utc);
-		return off2 === off ? utc : wall - off2 * 60000;
+	function wallOf(zone, ms) { return ms + offset(zone, ms); }
+	function minutesOf(zone, ms) { return Math.floor((((wallOf(zone, ms) % DAY) + DAY) % DAY) / MIN); }
+	var mod = function (a) { return Math.floor(a / DAY); };
+
+	var LOCAL = 'UTC';
+	try { LOCAL = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { /* very old browser */ }
+	var same = function (a, b) { return a === b || (valid(a) && valid(b) && fmt(a, 'r', {}).resolvedOptions().timeZone === fmt(b, 'r', {}).resolvedOptions().timeZone); };
+	// A place is a city from the list or any time zone name.
+	function place(v) {
+		var hit = CITIES.filter(function (c) { return c.v === v; })[0];
+		if (hit) return hit;
+		if (typeof v !== 'string' || v.length > 63 || !valid(v)) return null;
+		var tail = v.split('/').pop().replace(/_/g, ' ');
+		hit = CITIES.filter(function (c) { return same(c.zone, v); });
+		return hit.filter(function (c) { return c.v === tail; })[0] || hit[0] || { v: v, zone: v, land: v.split('/')[0].replace(/_/g, ' '), label: tail };
 	}
-	function tzOffsetLabel(min) {
-		var a = Math.abs(min), h = Math.floor(a / 60), m = a % 60;
-		return 'UTC' + (min < 0 ? '\u2212' : '+') + h + (m ? ':' + (m < 10 ? '0' : '') + m : '');
-	}
-	function tzDur(min) {
-		var a = Math.abs(min), h = Math.floor(a / 60), m = a % 60;
-		return (h ? h + ' h' : '') + (h && m ? ' ' : '') + (m ? m + ' min' : '') || '0 h';
-	}
-	function tzAbbr(zone, ms) {
-		var locales = ['en-US', 'en-GB'];
-		for (var i = 0; i < locales.length; i++) {
-			var parts = tzFormatter(locales[i], zone, { timeZoneName: 'short' }).formatToParts(new Date(ms));
-			for (var j = 0; j < parts.length; j++) {
-				if (parts[j].type === 'timeZoneName' && /^[A-Z]{2,5}$/.test(parts[j].value) && parts[j].value !== 'UTC') return parts[j].value;
-			}
-		}
-		return '';
-	}
-	function tzCityLabel(zone) {
-		for (var i = 0; i < TZ_CITIES.length; i++) if (TZ_CITIES[i][1] === zone) return TZ_CITIES[i][0];
-		return zone.split('/').pop().replace(/_/g, ' ');
-	}
-	var TZ_LOCAL = (function () {
-		try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; }
-	})();
-	// A place is 'local', a city name from the list, or an IANA zone.
-	function tzPlace(v) {
-		if (v === 'local') return { v: v, zone: TZ_LOCAL, label: tzCityLabel(TZ_LOCAL) + ' (you)' };
-		for (var i = 0; i < TZ_CITIES.length; i++) if (TZ_CITIES[i][0] === v) return { v: v, zone: TZ_CITIES[i][1], label: v };
-		if (typeof v === 'string' && v.length < 64 && tzValid(v)) return { v: v, zone: v, label: tzCityLabel(v) };
-		return null;
-	}
-	var tzOptions = null;
-	function tzOptionsTemplate() {
-		if (tzOptions) return tzOptions;
-		var sel = document.createElement('select');
-		var add = function (parent, value, text) {
-			var o = document.createElement('option');
-			o.value = value; o.textContent = text; parent.appendChild(o);
+	var name = function (p) { return p.label || p.v; };
+
+	function init(root) {
+		var el = {};
+		root.querySelectorAll('[data-el]').forEach(function (n) { el[n.dataset.el] = n; });
+		var st = { places: [], day: 0, t: Date.now(), live: true, start: 9 * 60, end: 17 * 60, h24: false, win: null };
+		var pad = function (n) { return ('0' + n).slice(-2); };
+		var clock = function (zone, ms) {
+			return st.h24 ? fmt(zone, 't24', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ms) : fmt(zone, 't12', { hour: 'numeric', minute: '2-digit', hourCycle: 'h12' }).format(ms);
 		};
-		add(sel, 'local', 'Your time zone (' + tzCityLabel(TZ_LOCAL) + ')');
-		var g = document.createElement('optgroup');
-		g.label = 'Cities';
-		TZ_CITIES.slice().sort(function (a, b) { return a[0].localeCompare(b[0]); }).forEach(function (c) { add(g, c[0], c[0]); });
-		sel.appendChild(g);
-		if (Intl.supportedValuesOf) {
-			var all = document.createElement('optgroup');
-			all.label = 'All time zones';
-			try { Intl.supportedValuesOf('timeZone').forEach(function (z) { add(all, z, z.replace(/_/g, ' ')); }); } catch (e) { /* older browser */ }
-			if (all.children.length) sel.appendChild(all);
-		}
-		tzOptions = sel;
-		return sel;
-	}
+		var hourLabel = function (zone, ms) { return st.h24 || minutesOf(zone, ms) % 60 ? clock(zone, ms) : fmt(zone, 'h', { hour: 'numeric', hourCycle: 'h12' }).format(ms); };
+		var plain = function (m) { return clock('UTC', m * MIN); };
+		var date = function (zone, ms) { return fmt(zone, 'd', { weekday: 'short', day: 'numeric', month: 'short' }).format(ms); };
+		var home = function () { return st.places[0]; };
+		var today = function () { return mod(wallOf(home().zone, Date.now())); };
+		var isYou = function (p) { return same(p.zone, LOCAL); };
+		// The day being shown runs from midnight to midnight in the first place (23 or 25 hours when clocks change).
+		var dayStart = function () { return toUtc(home().zone, st.day * DAY); };
+		var dayEnd = function () { return toUtc(home().zone, (st.day + 1) * DAY); };
 
-	function initTimezones(root) {
-		var f = function (id) { return document.getElementById(id); };
-		var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-		var mins = function (v, dflt) { var m = /^(\d{2}):(\d{2})/.exec(v || ''); return m ? +m[1] * 60 + +m[2] : dflt; };
-		var placesEl = out(root, 'places');
-		var addBtn = $(root, '[data-act="addplace"]');
-		var fromSel = f('zh-tz-from');
-		var panel = $(root, '.zh-tool__panel--result');
-		var MAX = 6;
-		var st = { places: [], from: 0, live: true };
-
-		// A shared link carries the places, the time and the hours in the #hash.
-		var hash = {};
-		if (/(^#|&)p=/.test(location.hash)) {
+		/* Opening state: a shared link, or this visitor's own city. */
+		function open() {
+			var h = {};
 			location.hash.slice(1).split('&').forEach(function (kv) {
 				var i = kv.indexOf('=');
-				if (i > 0) { try { hash[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (e) { /* bad link */ } }
+				if (i > 0) try { h[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (e) { /* broken link */ }
 			});
+			(h.p || '').split(',').forEach(function (v) { var p = v && place(v); if (p && st.places.length < MAX && st.places.every(function (o) { return o.v !== p.v; })) st.places.push(p); });
+			var wh = /^(\d{2}):(\d{2})-(\d{2}):(\d{2})$/.exec(h.wh || '');
+			if (wh && +wh[1] * 60 + +wh[2] < +wh[3] * 60 + +wh[4]) { st.start = +wh[1] * 60 + +wh[2]; st.end = +wh[3] * 60 + +wh[4]; }
+			st.h24 = h['24h'] === '1';
+			var t = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(h.t || ''), from = st.places[parseInt(h.from, 10) || 0] || st.places[0];
+			if (t && from) { st.live = false; st.t = toUtc(from.zone, Date.UTC(+t[1], t[2] - 1, +t[3], +t[4], +t[5])); }
+			var shared = st.places.length > 0, mine = st.places.filter(isYou)[0];
+			// Whoever opens a link sees their own time first.
+			if (mine) st.places.splice(st.places.indexOf(mine), 1);
+			if (mine || st.places.length < MAX) st.places.unshift(mine || place(LOCAL) || place('UTC'));
+			if (!shared) ['New York', 'London'].forEach(function (c) { if (!isYou(place(c))) st.places.push(place(c)); });
+			st.day = mod(wallOf(home().zone, st.t));
 		}
-		if (hash.p) {
-			hash.p.split(',').forEach(function (v) { if (tzPlace(v) && st.places.length < MAX) st.places.push(v); });
+
+		function kind(p, ms) {
+			var m = minutesOf(p.zone, ms);
+			return m >= st.start && m < st.end ? 2 : m >= WAKE && m < SLEEP ? 1 : 0;
 		}
-		if (!st.places.length) st.places = ['local', TZ_LOCAL === 'America/New_York' ? 'London' : 'New York'];
-		st.from = Math.min(st.places.length - 1, Math.max(0, parseInt(hash.from, 10) || 0));
-		var t = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(hash.t || '');
-		if (t) { st.live = false; f('zh-tz-date').value = t[1]; f('zh-tz-time').value = t[2]; }
-		var wh = /^(\d{2}:\d{2})-(\d{2}:\d{2})$/.exec(hash.wh || '');
-		if (wh) { f('zh-tz-start').value = wh[1]; f('zh-tz-end').value = wh[2]; }
-		if (hash['24h'] === '1') f('zh-tz-24').checked = true;
-
-		var h24 = function () { return f('zh-tz-24').checked; };
-		var fmtTime = function (zone, ms) {
-			return tzFormatter('en-US', zone, { hour: 'numeric', minute: '2-digit', hourCycle: h24() ? 'h23' : 'h12' }).format(new Date(ms));
-		};
-		var fmtDay = function (zone, ms) {
-			return tzFormatter('en-GB', zone, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(ms));
-		};
-		var fromPlace = function () { return tzPlace(st.places[st.from]); };
-
-		var drawFrom = function () {
-			fromSel.textContent = '';
-			st.places.forEach(function (v, i) {
-				var o = document.createElement('option');
-				o.value = String(i); o.textContent = 'Place ' + (i + 1) + ': ' + tzPlace(v).label;
-				fromSel.appendChild(o);
-			});
-			st.from = Math.min(st.from, st.places.length - 1);
-			fromSel.value = String(st.from);
-		};
-		var drawPlaces = function () {
-			placesEl.textContent = '';
-			st.places.forEach(function (v, i) {
-				var id = 'zh-tz-place-' + i;
-				var row = document.createElement('div');
-				row.className = 'zh-tool__tz-place';
-				var lab = document.createElement('label');
-				lab.className = 'zh-tool__label'; lab.htmlFor = id; lab.textContent = 'Place ' + (i + 1);
-				var line = document.createElement('div');
-				line.className = 'zh-tool__tz-line';
-				var wrap = document.createElement('div');
-				wrap.className = 'zh-tool__input-wrap';
-				var sel = tzOptionsTemplate().cloneNode(true);
-				sel.className = 'zh-tool__input'; sel.id = id; sel.setAttribute('data-place', String(i));
-				var has = false;
-				for (var k = 0; k < sel.options.length; k++) { if (sel.options[k].value === v) { has = true; break; } }
-				if (!has) {
-					var o = document.createElement('option');
-					o.value = v; o.textContent = tzPlace(v).label;
-					sel.insertBefore(o, sel.firstChild);
-				}
-				sel.value = v;
-				wrap.appendChild(sel);
-				var rm = document.createElement('button');
-				rm.type = 'button'; rm.className = 'zh-tool__icon-btn'; rm.setAttribute('data-remove', String(i));
-				rm.setAttribute('aria-label', 'Remove place ' + (i + 1));
-				rm.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-				rm.hidden = st.places.length < 2;
-				line.appendChild(wrap); line.appendChild(rm);
-				row.appendChild(lab); row.appendChild(line);
-				placesEl.appendChild(row);
-			});
-			addBtn.hidden = st.places.length >= MAX;
-			drawFrom();
-		};
-
-		var syncNow = function () {
-			var p = tzParts(fromPlace().zone, Date.now());
-			f('zh-tz-date').value = p.y + '-' + pad(p.mo) + '-' + pad(p.d);
-			f('zh-tz-time').value = pad(p.h) + ':' + pad(p.mi);
-		};
-		var typed = function () {
-			var d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f('zh-tz-date').value);
-			var tm = /^(\d{2}):(\d{2})/.exec(f('zh-tz-time').value);
-			return d && tm ? { y: +d[1], mo: +d[2], d: +d[3], h: +tm[1], mi: +tm[2] } : null;
-		};
-		var runs = function (a) {
-			var r = [], s0 = -1;
-			for (var s = 0; s <= a.length; s++) {
-				if (s < a.length && a[s]) { if (s0 < 0) s0 = s; } else if (s0 >= 0) { r.push([s0, s]); s0 = -1; }
-			}
-			return r;
-		};
-
-		var render = function (why) {
-			panel.setAttribute('aria-live', why === 'tick' ? 'off' : 'polite');
-			if (st.live) syncNow();
-			out(root, 'livehint').hidden = !st.live;
-			var places = st.places.map(tzPlace);
-			var from = places[st.from];
-			var tw = typed();
-			var when = st.live ? Date.now() : (tw ? tzToUtc(from.zone, tw.y, tw.mo, tw.d, tw.h, tw.mi) : null);
-
-			var hashStr = 'p=' + st.places.map(function (v) { return encodeURIComponent(v === 'local' ? TZ_LOCAL : v); }).join(',') + '&from=' + st.from +
-				(st.live || !tw ? '' : '&t=' + f('zh-tz-date').value + 'T' + f('zh-tz-time').value.slice(0, 5)) +
-				'&wh=' + f('zh-tz-start').value.slice(0, 5) + '-' + f('zh-tz-end').value.slice(0, 5) + (h24() ? '&24h=1' : '');
-			out(root, 'link').textContent = location.href.split('#')[0] + '#' + hashStr;
-			if (why === 'user' && history.replaceState) {
-				try { history.replaceState(null, '', '#' + hashStr); } catch (e) { /* sandboxed page */ }
-			}
-
-			var tbody = out(root, 'table');
-			var bars = out(root, 'bars');
-			tbody.textContent = '';
-			bars.textContent = '';
-			if (when === null) {
-				out(root, 'biglabel').textContent = 'Time there';
-				out(root, 'big').textContent = '\u2013';
-				out(root, 'bigsub').textContent = 'Enter a date and a time.';
-				out(root, 'overlap').textContent = '';
-				bars.hidden = true;
-				return;
-			}
-			var fromOff = tzOffset(from.zone, when);
-			var rel = function (off) {
-				return off === fromOff ? 'same time' : tzDur(off - fromOff) + (off > fromOff ? ' ahead' : ' behind');
-			};
-
-			// Big figure: the first place that isn't the one the time was typed in.
-			var bi = 0;
-			for (var i = 0; i < places.length; i++) { if (i !== st.from) { bi = i; break; } }
-			var big = places[bi];
-			var bigOff = tzOffset(big.zone, when);
-			var sub = fmtDay(big.zone, when);
-			if (bi !== st.from) sub += ' \u00b7 ' + (bigOff === fromOff ? 'same time as ' + from.label : rel(bigOff) + (bigOff > fromOff ? ' of ' : ' ') + from.label);
-			if (!st.live && tw) {
-				var back = tzParts(from.zone, when);
-				if (back.h !== tw.h || back.mi !== tw.mi) sub += '. ' + pad(tw.h) + ':' + pad(tw.mi) + ' doesn\'t exist in ' + from.label + ' that day (the clocks go forward), so this uses ' + fmtTime(from.zone, when) + '.';
-			}
-			out(root, 'biglabel').textContent = 'In ' + big.label;
-			out(root, 'big').textContent = fmtTime(big.zone, when);
-			out(root, 'bigsub').textContent = sub;
-
-			places.forEach(function (p, idx) {
-				var off = tzOffset(p.zone, when);
-				var abbr = tzAbbr(p.zone, when);
-				var tr = document.createElement('tr');
-				if (idx === st.from) tr.className = 'is-strong';
-				var th = document.createElement('th');
-				th.scope = 'row';
-				th.appendChild(document.createTextNode(p.label));
-				var meta = document.createElement('span');
-				meta.className = 'zh-tool__muted zh-tool__tz-meta';
-				meta.textContent = tzOffsetLabel(off) + (abbr ? ' \u00b7 ' + abbr : '') + (idx === st.from ? ' \u00b7 time entered here' : ' \u00b7 ' + rel(off));
-				th.appendChild(meta);
-				var td = document.createElement('td');
-				td.appendChild(document.createTextNode(fmtTime(p.zone, when)));
-				var day = document.createElement('span');
-				day.className = 'zh-tool__muted zh-tool__tz-meta';
-				day.textContent = fmtDay(p.zone, when);
-				td.appendChild(day);
-				tr.appendChild(th); tr.appendChild(td);
-				tbody.appendChild(tr);
-			});
-
-			// Working-hours overlap across the day in the "from" place, in 15-minute steps.
-			var ws = mins(f('zh-tz-start').value, 540), we = mins(f('zh-tz-end').value, 1020);
-			var working = function (m) { return ws < we ? (m >= ws && m < we) : (ws > we ? (m >= ws || m < we) : false); };
-			var fp = tzParts(from.zone, when);
-			var dayStart = tzToUtc(from.zone, fp.y, fp.mo, fp.d, 0, 0);
-			var nd = new Date(Date.UTC(fp.y, fp.mo - 1, fp.d + 1));
-			var dayEnd = tzToUtc(from.zone, nd.getUTCFullYear(), nd.getUTCMonth() + 1, nd.getUTCDate(), 0, 0);
-			var STEP = 15 * 60000, n = Math.max(1, Math.round((dayEnd - dayStart) / STEP));
-			var rows = places.map(function (p) {
-				var a = [];
-				for (var s = 0; s < n; s++) { var q = tzParts(p.zone, dayStart + s * STEP); a.push(working(q.h * 60 + q.mi)); }
-				return a;
-			});
-			var all = [];
-			for (var s = 0; s < n; s++) {
-				var ok = true;
-				for (var r = 0; r < rows.length; r++) { if (!rows[r][s]) { ok = false; break; } }
-				all.push(ok);
-			}
-			var ov = runs(all), total = 0;
-			ov.forEach(function (x) { total += (x[1] - x[0]) * 15; });
-			var dayName = fmtDay(from.zone, when);
-			var txt;
-			if (places.length < 2) {
-				txt = 'Add a second place to see when your working hours overlap.';
-			} else if (ws === we) {
-				txt = 'Set a start and an end time that are different.';
-			} else if (!total) {
-				txt = 'No overlap on ' + dayName + '. Nobody\'s working hours line up, so someone has to start early or stay late.';
-			} else {
-				var range = function (zone, x) { return fmtTime(zone, dayStart + x[0] * STEP) + '\u2013' + fmtTime(zone, dayStart + x[1] * STEP); };
-				txt = tzDur(total) + ' on ' + dayName + ': ' + ov.map(function (x) { return range(from.zone, x) + ' in ' + from.label; }).join(', ') + '.';
-				if (ov.length === 1) {
-					var others = places.filter(function (p, idx) { return idx !== st.from; }).map(function (p) { return range(p.zone, ov[0]) + ' in ' + p.label; });
-					txt += ' That\'s ' + others.join(', ') + '.';
-				}
-			}
-			out(root, 'overlap').textContent = txt;
-
-			if (places.length > 1 && ws !== we) {
-				var mark = when >= dayStart && when < dayEnd ? (when - dayStart) / (dayEnd - dayStart) * 100 : -1;
-				var bar = function (label, a, cls) {
-					var row = document.createElement('div');
-					row.className = 'zh-tool__tz-row' + (cls ? ' ' + cls : '');
-					var l = document.createElement('span');
-					l.className = 'zh-tool__tz-name'; l.textContent = label;
-					var track = document.createElement('div');
-					track.className = 'zh-tool__tz-track';
-					runs(a).forEach(function (x) {
-						var seg = document.createElement('span');
-						seg.className = 'zh-tool__tz-seg';
-						seg.style.left = (x[0] / n * 100) + '%';
-						seg.style.width = ((x[1] - x[0]) / n * 100) + '%';
-						track.appendChild(seg);
-					});
-					if (mark >= 0) {
-						var m = document.createElement('span');
-						m.className = 'zh-tool__tz-now'; m.style.left = mark + '%';
-						track.appendChild(m);
+		// The longest stretch of this day when everyone is at work, or failing that awake.
+		function findBest() {
+			var a = dayStart(), b = dayEnd(), step = 15 * MIN;
+			st.win = null;
+			[2, 1].some(function (need) {
+				var from = -1;
+				for (var t = a; t <= b; t += step) {
+					var ok = t < b && st.places.every(function (p) { return kind(p, t) >= need; });
+					if (ok && from < 0) from = t;
+					if (!ok && from >= 0) {
+						if (t - from >= 2 * step && (!st.win || t - from > st.win.to - st.win.from)) st.win = { from: from, to: t, need: need };
+						from = -1;
 					}
-					row.appendChild(l); row.appendChild(track);
-					bars.appendChild(row);
-				};
-				places.forEach(function (p, idx) { bar(p.label, rows[idx]); });
-				bar('Overlap', all, 'is-overlap');
-				var ticks = document.createElement('div');
-				ticks.className = 'zh-tool__tz-row';
-				var blank = document.createElement('span');
-				blank.className = 'zh-tool__tz-name'; blank.textContent = from.label;
-				var tt = document.createElement('div');
-				tt.className = 'zh-tool__tz-track zh-tool__tz-track--ticks';
-				[0, 6, 12, 18].forEach(function (h) {
-					var x = document.createElement('span');
-					x.style.left = (h * 4 / n * 100) + '%';
-					x.textContent = h24() ? pad(h) + ':00' : (h % 12 === 0 ? 12 : h % 12) + (h < 12 ? 'am' : 'pm');
-					tt.appendChild(x);
+				}
+				return st.win;
+			});
+		}
+
+		/* Drawing */
+		function drawDays() {
+			var z = home().zone, now = today(), list = [['Now', null], ['Today', now], ['Tomorrow', now + 1]];
+			for (var i = 2; i < 5; i++) list.push([fmt('UTC', 'w', { weekday: 'long' }).format((now + i) * DAY), now + i]);
+			el.days.textContent = '';
+			list.forEach(function (d) {
+				var b = document.createElement('button');
+				b.type = 'button'; b.textContent = d[0];
+				b.setAttribute('aria-pressed', String(d[1] === null ? st.live : !st.live && st.day === d[1]));
+				b.addEventListener('click', function () { if (d[1] === null) goLive(); else goDay(d[1]); });
+				el.days.appendChild(b);
+			});
+			var far = !st.live && (st.day < now || st.day > now + 4), wrap = document.createElement('span'), pick = document.createElement('button'), inp = document.createElement('input');
+			wrap.className = 'zh-tz__pick';
+			pick.type = 'button'; pick.textContent = far ? date(z, dayStart()) : 'Pick a date'; pick.setAttribute('aria-pressed', String(far));
+			inp.type = 'date'; inp.tabIndex = -1; inp.setAttribute('aria-label', 'Date'); inp.value = new Date(st.day * DAY).toISOString().slice(0, 10);
+			pick.addEventListener('click', function () { try { inp.showPicker(); } catch (e) { inp.style.pointerEvents = 'auto'; inp.focus(); inp.click(); } });
+			inp.addEventListener('change', function () { var ms = Date.parse(inp.value + 'T00:00:00Z'); if (!isNaN(ms)) goDay(mod(ms)); });
+			wrap.append(pick, inp); el.days.appendChild(wrap);
+		}
+		function drawPlaces() {
+			var a = dayStart(), b = dayEnd(), hours = Math.round((b - a) / 3600000);
+			el.places.textContent = '';
+			st.places.forEach(function (p, i) {
+				var row = document.createElement('div');
+				row.className = 'zh-tz__place';
+				row.innerHTML = '<div class="zh-tz__head"><button type="button" class="zh-tz__name" aria-haspopup="listbox"><span></span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="m2 2 4 4 4-4"/></svg></button><span class="zh-tz__sub"></span><span class="zh-tz__time"></span></div><div class="zh-tz__strip"></div><div class="zh-tz__ticks" aria-hidden="true"></div>';
+				var btn = row.querySelector('.zh-tz__name'), strip = row.querySelector('.zh-tz__strip'), ticks = row.querySelector('.zh-tz__ticks');
+				btn.firstElementChild.textContent = name(p) + (isYou(p) ? ' (you)' : '');
+				btn.title = 'Change city';
+				btn.setAttribute('aria-label', name(p) + (isYou(p) ? ', your city' : '') + '. Change city');
+				btn.addEventListener('click', function () { openMenu(btn, i); });
+				if (st.places.length > 2) {
+					var x = document.createElement('button');
+					x.type = 'button'; x.className = 'zh-tz__x'; x.setAttribute('aria-label', 'Remove ' + name(p));
+					x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+					x.addEventListener('click', function () { st.places.splice(i, 1); st.day = mod(wallOf(home().zone, st.t)); draw(); el.add.focus({ preventScroll: true }); });
+					row.firstElementChild.appendChild(x);
+				}
+				for (var h = 0; h < hours; h++) {
+					var c = document.createElement('i'), k = kind(p, a + (h + 0.5) * 3600000);
+					c.className = k === 2 ? 'is-work' : k ? '' : 'is-night';
+					strip.appendChild(c);
+				}
+				for (var q = 0; q < 4; q++) { var s = document.createElement('span'); s.textContent = hourLabel(p.zone, a + q * (b - a) / 4); ticks.appendChild(s); }
+				strip.insertAdjacentHTML('beforeend', '<span class="zh-tz__mark"></span><input type="range" min="0" step="15">');
+				var r = strip.lastElementChild;
+				r.max = (b - a) / MIN - 15;
+				r.setAttribute('aria-label', 'Time in ' + name(p));
+				if (i) r.tabIndex = -1; // One bar moves them all, so one stop is enough for the keyboard.
+				r.addEventListener('input', function () { moveTo(dayStart() + r.value * MIN); });
+				r.addEventListener('change', announce);
+				drag(strip);
+				el.places.appendChild(row);
+			});
+			el.add.hidden = st.places.length >= MAX;
+		}
+		function drawBest() {
+			findBest();
+			var z = home().zone, w = st.win, box = el.besttext, strong = document.createElement('strong');
+			box.textContent = '';
+			el.jump.hidden = !w;
+			if (!w) { strong.textContent = 'No good time on this day'; box.append(strong, 'Whatever hour you pick, someone is asleep. Try it with fewer cities.'); return; }
+			var span = clock(z, w.from) + ' to ' + clock(z, w.to) + (isYou(home()) ? ' your time' : ' in ' + name(home()));
+			strong.textContent = (w.need === 2 ? 'Best time to call: ' : 'Everyone is awake: ') + span;
+			var weekend = st.places.some(function (p) { return /Sat|Sun/.test(date(p.zone, w.from)); });
+			box.append(strong, w.need === 2 ? 'It\'s office hours for everyone.' + (weekend ? ' It is a weekend though.' : '') : 'Office hours don\'t overlap, so this is the next best thing.');
+			el.jump.textContent = 'Use ' + clock(z, w.from);
+		}
+		function sentence() {
+			var h = home(), hd = mod(wallOf(h.zone, st.t)), rest = st.places.slice(1), more = rest.length > 3 ? rest.length - 2 : 0, out = [[clock(h.zone, st.t), 1], [' in ' + name(h), 0]];
+			if (more) rest = rest.slice(0, 2);
+			var shift = rest.map(function (p) { return Math.sign(mod(wallOf(p.zone, st.t)) - hd); });
+			var word = function (d) { return d > 0 ? ' the next day' : d < 0 ? ' the day before' : ''; };
+			// When every other city is on the same different day, say so once at the end.
+			var once = !more && rest.length > 1 && shift[0] && shift.every(function (d) { return d === shift[0]; });
+			rest.forEach(function (p, i) {
+				out.push([i ? (i === rest.length - 1 && !more ? ' and ' : ', ') : ' is ', 0], [clock(p.zone, st.t), 1], [' in ' + name(p) + (once ? '' : word(shift[i])), 0]);
+			});
+			out.push([more ? ', and ' + more + ' more below.' : once ? ',' + word(shift[0]) + '.' : '.', 0]);
+			return out;
+		}
+		function paint() {
+			var a = dayStart(), b = dayEnd(), at = (st.t - a) / (b - a) * 100;
+			el.say.textContent = '';
+			sentence().forEach(function (s) { var n = document.createElement(s[1] ? 'b' : 'span'); n.textContent = s[0]; el.say.appendChild(n); });
+			Array.prototype.forEach.call(el.places.children, function (row, i) {
+				var p = st.places[i], r = row.querySelector('input');
+				row.querySelector('.zh-tz__time').textContent = clock(p.zone, st.t);
+				var diff = Math.round((offset(p.zone, st.t) - offset(home().zone, st.t)) / MIN), ab = Math.abs(diff), gap = (ab >= 60 ? Math.floor(ab / 60) + ' h' : '') + (ab % 60 ? (ab >= 60 ? ' ' : '') + ab % 60 + ' min' : '');
+				row.querySelector('.zh-tz__sub').textContent = date(p.zone, st.t) + (i ? ', ' + (diff ? gap + (diff > 0 ? ' ahead' : ' behind') : 'same time') : '');
+				row.querySelector('.zh-tz__mark').style.left = at + '%';
+				r.value = (st.t - a) / MIN;
+				r.setAttribute('aria-valuetext', clock(p.zone, st.t));
+			});
+			el.start.textContent = plain(st.start); el.end.textContent = plain(st.end); el.h24.checked = st.h24;
+		}
+		function draw() { drawDays(); drawPlaces(); drawBest(); paint(); keep(); }
+		function announce() { el.live.textContent = sentence().map(function (s) { return s[0]; }).join(''); keep(); }
+
+		/* Moving through time */
+		function moveTo(ms) {
+			var was = st.live;
+			st.live = false; st.t = ms; el.done.textContent = '';
+			if (was) drawDays();
+			paint();
+		}
+		function goLive() { st.live = true; st.t = Date.now(); st.day = today(); draw(); announce(); }
+		function goDay(d) {
+			var m = minutesOf(home().zone, st.t);
+			st.day = d; st.live = false;
+			if (st.day !== mod(wallOf(home().zone, st.t)) || m % 15) st.t = toUtc(home().zone, d * DAY + Math.round(m / 15) * 15 * MIN);
+			st.t = Math.min(st.t, dayEnd() - 15 * MIN);
+			draw(); announce();
+		}
+		function drag(strip) {
+			var on = false;
+			var move = function (e) {
+				var r = strip.getBoundingClientRect(), a = dayStart(), len = (dayEnd() - a) / MIN;
+				var m = Math.round((e.clientX - r.left) / r.width * len / 15) * 15;
+				moveTo(a + Math.max(0, Math.min(len - 15, m)) * MIN);
+			};
+			strip.addEventListener('pointerdown', function (e) { if (e.button) return; on = true; strip.setPointerCapture(e.pointerId); move(e); });
+			strip.addEventListener('pointermove', function (e) { if (on) move(e); });
+			['pointerup', 'pointercancel'].forEach(function (n) { strip.addEventListener(n, function () { if (on) { on = false; announce(); } }); });
+		}
+
+		/* City menu, shared by every city name and the Add button */
+		var menu = document.createElement('div'), list, find, shown = [], at = -1, slot = null, from = null, all = null;
+		menu.className = 'zh-tz__menu'; menu.setAttribute('popover', 'auto');
+		menu.innerHTML = '<div class="zh-tz__find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="zh-tz-list" autocomplete="off" spellcheck="false" placeholder="Search a city or country" aria-label="Search a city or country"></div><div class="zh-tz__list" id="zh-tz-list" role="listbox" aria-label="Cities" tabindex="-1"></div>';
+		root.appendChild(menu);
+		find = menu.querySelector('input'); list = menu.lastElementChild;
+		var bare = function (s) { return s.normalize ? s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() : s.toLowerCase(); };
+		function everything() {
+			if (all) return all;
+			all = CITIES.slice();
+			try {
+				Intl.supportedValuesOf('timeZone').forEach(function (z) {
+					var tail = z.split('/').pop().replace(/_/g, ' ');
+					if (!CITIES.some(function (c) { return c.v === tail; })) all.push({ v: z, zone: z, land: z.split('/')[0].replace(/_/g, ' '), label: tail });
 				});
-				ticks.appendChild(blank); ticks.appendChild(tt);
-				bars.appendChild(ticks);
-			}
-			bars.hidden = !bars.children.length;
-		};
+			} catch (e) { /* older browser: the city list is enough */ }
+			return all;
+		}
+		function fill() {
+			var w = bare(find.value.trim()), now = Date.now();
+			shown = (w ? everything() : CITIES).filter(function (c) { return !w || bare(name(c) + ' ' + c.land + ' ' + c.zone.replace(/_/g, ' ')).indexOf(w) > -1; });
+			if (w) { var rank = function (c) { return bare(name(c)).indexOf(w) === 0 ? 0 : bare(c.land).indexOf(w) === 0 ? 1 : 2; }; shown = shown.map(function (c, i) { return [rank(c), i, c]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (r) { return r[2]; }).slice(0, 60); }
+			list.textContent = '';
+			shown.forEach(function (c, i) {
+				var o = document.createElement('div'), s = document.createElement('span'), sm = document.createElement('small'), t = document.createElement('time');
+				o.className = 'zh-tz__opt'; o.id = 'zh-tz-o' + i; o.setAttribute('role', 'option');
+				o.setAttribute('aria-selected', String(slot !== null && st.places[slot].v === c.v));
+				s.textContent = name(c); sm.textContent = c.land; t.textContent = clock(c.zone, now);
+				s.appendChild(sm); o.append(s, t);
+				o.addEventListener('mousemove', function () { if (at !== i) mark(i, true); });
+				o.addEventListener('click', function () { choose(c); });
+				list.appendChild(o);
+			});
+			if (!shown.length) { var p = document.createElement('p'); p.className = 'zh-tz__none'; p.textContent = 'Not found. Try the nearest big city or the country.'; list.appendChild(p); }
+			list.scrollTop = 0; mark(0);
+		}
+		function mark(i, quiet) {
+			if (list.children[at]) list.children[at].classList.remove('is-at');
+			at = shown[i] ? i : -1;
+			if (at < 0) return find.removeAttribute('aria-activedescendant');
+			var o = list.children[at], top = o.offsetTop - list.offsetTop;
+			o.classList.add('is-at'); find.setAttribute('aria-activedescendant', o.id);
+			if (quiet) return;
+			if (top < list.scrollTop) list.scrollTop = top; else if (top + o.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top + o.offsetHeight - list.clientHeight;
+		}
+		function openMenu(btn, i) {
+			if (menu.dataset.shut === String(i)) { delete menu.dataset.shut; return; }
+			slot = i; from = btn; find.value = '';
+			menu.showPopover(); fill();
+			var b = btn.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight, below = window.innerHeight - b.bottom, up = below < h + 16 && b.top > below;
+			menu.style.left = Math.max(16, Math.min(b.left, document.documentElement.clientWidth - w - 16)) + window.scrollX + 'px';
+			menu.style.top = (up ? b.top - h - 10 : b.bottom + 10) + window.scrollY + 'px';
+			// On touch screens, keep the keyboard closed until the search box is tapped.
+			(window.matchMedia('(pointer: coarse)').matches ? list : find).focus({ preventScroll: true });
+		}
+		// Pressing the same button again closes the menu before the click arrives; don't reopen it then.
+		root.addEventListener('pointerdown', function (e) {
+			delete menu.dataset.shut;
+			if (from && from.contains(e.target) && menu.matches(':popover-open')) menu.dataset.shut = String(slot);
+		}, true);
+		function choose(c) {
+			var i = slot, twin = st.places.findIndex(function (p) { return p.v === c.v; });
+			menu.hidePopover();
+			if (twin > -1 && twin !== i) { el.done.textContent = name(c) + ' is already in the list.'; return; }
+			if (i === null) st.places.push(c); else st.places[i] = c;
+			st.day = mod(wallOf(home().zone, st.t));
+			draw(); announce();
+			var row = el.places.children[i === null ? st.places.length - 1 : i];
+			row.querySelector('.zh-tz__name').focus({ preventScroll: true });
+		}
+		find.addEventListener('input', fill);
+		menu.addEventListener('keydown', function (e) {
+			var n = shown.length, to = { ArrowDown: at + 1 >= n ? 0 : at + 1, ArrowUp: at <= 0 ? n - 1 : at - 1, PageDown: Math.min(n - 1, at + 6), PageUp: Math.max(0, at - 6) }[e.key];
+			if (to !== undefined) { e.preventDefault(); mark(to); }
+			else if (e.key === 'Enter') { e.preventDefault(); if (shown[at]) choose(shown[at]); }
+			else if (e.key === 'Tab') menu.hidePopover();
+		});
 
-		root.addEventListener('input', function (e) {
-			var id = e.target.id;
-			if (id === 'zh-tz-date' || id === 'zh-tz-time') st.live = false;
-			if (id === 'zh-tz-date' || id === 'zh-tz-time' || id === 'zh-tz-start' || id === 'zh-tz-end') render('user');
+		/* Sharing */
+		function hash() {
+			var w = new Date(wallOf(home().zone, st.t)).toISOString();
+			return '#p=' + st.places.map(function (p) { return encodeURIComponent(p.v); }).join(',') + '&from=0' + (st.live ? '' : '&t=' + w.slice(0, 16)) +
+				'&wh=' + [st.start, st.end].map(function (m) { return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }).join('-') + (st.h24 ? '&24h=1' : '');
+		}
+		var touched = false;
+		// Keep the address up to date after the first change, so a reload or a bookmark keeps the setup.
+		function keep() { if (touched) try { history.replaceState(history.state, '', hash()); } catch (e) { /* sandboxed page */ } }
+		root.addEventListener('click', function () { touched = true; }, true);
+		root.addEventListener('pointerdown', function () { touched = true; }, true);
+		root.addEventListener('keydown', function () { touched = true; }, true);
+		async function copy(text, note) {
+			var ok = true;
+			try { await navigator.clipboard.writeText(text); } catch (e) { ok = false; }
+			el.done.textContent = (ok ? note : 'Your browser blocked copying. Select this instead:') + '\n' + text;
+		}
+		el.copy.addEventListener('click', function () {
+			copy(st.places.map(function (p) { return name(p) + ': ' + clock(p.zone, st.t) + ', ' + date(p.zone, st.t); }).join('\n'), 'Copied, ready to paste:');
 		});
-		root.addEventListener('change', function (e) {
-			var el = e.target;
-			if (el.hasAttribute('data-place')) {
-				st.places[+el.getAttribute('data-place')] = el.value;
-				drawFrom();
-			} else if (el === fromSel) {
-				st.from = +el.value;
-			} else if (el.id === 'zh-tz-date' || el.id === 'zh-tz-time') {
-				st.live = false;
-			}
-			render('user');
-		});
-		root.addEventListener('click', function (e) {
-			var b = e.target.closest ? e.target.closest('button') : null;
-			if (!b || !root.contains(b)) return;
-			if (b.getAttribute('data-act') === 'addplace' && st.places.length < MAX) {
-				var used = st.places.map(function (v) { return tzPlace(v).zone; });
-				var pick = ['London', 'New York', 'Dubai', 'Sydney', 'Los Angeles', 'Berlin', 'Tokyo', 'Karachi'].filter(function (c) {
-					return used.indexOf(tzPlace(c).zone) < 0;
-				})[0] || 'UTC';
-				st.places.push(pick);
-				drawPlaces();
-				render('user');
-				f('zh-tz-place-' + (st.places.length - 1)).focus();
-			} else if (b.getAttribute('data-act') === 'now') {
-				st.live = true;
-				render('user');
-			} else if (b.hasAttribute('data-remove')) {
-				var i = +b.getAttribute('data-remove');
-				st.places.splice(i, 1);
-				if (st.from > i) st.from--;
-				st.from = Math.min(st.from, st.places.length - 1);
-				drawPlaces();
-				render('user');
-				f('zh-tz-place-' + Math.min(i, st.places.length - 1)).focus();
-			}
-		});
+		el.link.addEventListener('click', function () { copy(location.href.split('#')[0] + hash(), 'Link copied. Whoever opens it sees their own time first:'); });
 
-		drawPlaces();
-		render('init');
-		var lastMinute = Math.floor(Date.now() / 60000);
+		el.add.addEventListener('click', function () { openMenu(el.add, null); });
+		el.jump.addEventListener('click', function () { moveTo(st.win.from); drawDays(); announce(); });
+		root.querySelectorAll('[data-step]').forEach(function (b) {
+			b.addEventListener('click', function () {
+				var k = b.dataset.step, v = st[k] + +b.dataset.by;
+				if (v < 0 || v > 23.5 * 60 || (k === 'start' ? v >= st.end : v <= st.start)) return;
+				st[k] = v; drawPlaces(); drawBest(); paint(); keep();
+			});
+		});
+		el.h24.addEventListener('change', function () { st.h24 = el.h24.checked; draw(); });
+
+		open(); draw();
 		setInterval(function () {
 			if (!st.live || document.hidden) return;
-			var k = Math.floor(Date.now() / 60000);
-			if (k !== lastMinute) { lastMinute = k; render('tick'); }
-		}, 1000);
+			st.t = Date.now();
+			if (today() !== st.day) { st.day = today(); draw(); } else paint();
+		}, 5000);
 	}
 
-	/* Boot --------------------------------------------------------------- */
-	var inits = { 'timezones': initTimezones };
-	function boot() {
-		$$(document, '[data-zh-tool]').forEach(function (root) {
-			if (root.dataset.ready) return;
-			root.dataset.ready = '1';
-			var fn = inits[root.getAttribute('data-zh-tool')];
-			if (fn) fn(root);
-			initCopy(root);
-		});
-	}
+	function boot() { document.querySelectorAll('[data-zh-tz]').forEach(function (r) { if (!r.dataset.ready) { r.dataset.ready = '1'; init(r); } }); }
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
-
 </script>
 </body>
 </html>

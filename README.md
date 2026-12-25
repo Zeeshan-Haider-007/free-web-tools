@@ -13,9 +13,9 @@ The hosted versions, with guides and FAQs, are at **[zeshanhaider.com/tools](htt
 | [eBay fee & profit calculator](ebay-fee-calculator/) | Final value fees, ad fees and profit per sale | [Open](https://zeshanhaider.com/tools/ebay-fee-calculator/) |
 | [Etsy fee & profit calculator](etsy-fee-calculator/) | Listing, transaction, processing and Offsite Ads fees, with profit per sale | [Open](https://zeshanhaider.com/tools/etsy-fee-calculator/) |
 | [PayPal fee calculator](paypal-fee-calculator/) | Fees on any payment, or what to ask for to receive a set amount | [Open](https://zeshanhaider.com/tools/paypal-fee-calculator/) |
-| [Fiverr fee calculator](fiverr-fee-calculator/) | What a seller keeps after fees and withdrawal costs, and what the buyer pays | Coming soon |
+| [Fiverr fee calculator](fiverr-fee-calculator/) | What a seller keeps after fees and withdrawal costs, and what the buyer pays | [Open](https://zeshanhaider.com/tools/fiverr-fee-calculator/) |
 | [Profit margin & markup calculator](profit-margin-markup-calculator/) | Margin, markup and price from cost | [Open](https://zeshanhaider.com/tools/profit-margin-markup-calculator/) |
-| [Time zone converter](time-zone-converter/) | Up to six places, live clocks, working-hours overlap and a link to share | Coming soon |
+| [Time zone converter](time-zone-converter/) | Up to six cities on one draggable timeline, the best time to call, and a link to share | [Open](https://zeshanhaider.com/tools/time-zone-converter/) |
 
 Marketplace fees change. Each calculator says when its rates were checked.
 
